@@ -15,6 +15,26 @@ SIM_MODEL = os.environ.get("SIM_MODEL", "claude-haiku-5-5")      # 1,000x, cheap
 SMART_MODEL = os.environ.get("SMART_MODEL", "claude-opus-5-5")   # twins + final report
 MOCK = os.environ.get("MOCK") == "1"
 
+# $ per million tokens (input, output) for cost tracking / budget caps
+PRICES = {"claude-haiku-5-5": (0.10, 0.50), "claude-opus-5-5": (4.0, 20.0), "claude-sonnet-5-5": (2.0, 10.0)}
+import contextvars
+
+_cost = contextvars.ContextVar("cost", default=None)  # per-task {"usd": float} accumulator
+
+
+def cost_meter() -> dict:
+    """Start metering Claude spend for the current task; returns the live accumulator."""
+    m = {"usd": 0.0}
+    _cost.set(m)
+    return m
+
+
+def _record_usage(model, usage):
+    pin, pout = PRICES.get(model, (4.0, 20.0))
+    m = _cost.get()
+    if m is not None:
+        m["usd"] += (usage.input_tokens * pin + usage.output_tokens * pout) / 1e6
+
 _client = None
 
 
@@ -53,6 +73,7 @@ async def _json_call_once(model, system, user, schema, max_tokens, effort):
             "format": {"type": "json_schema", "schema": schema},
         },
     )
+    _record_usage(model, resp.usage)
     if resp.stop_reason == "refusal":
         raise RuntimeError("refused")
     text = next(b.text for b in resp.content if b.type == "text")
@@ -96,11 +117,11 @@ TWIN_SCHEMA = {
 }
 
 
-async def build_twin(person: dict) -> dict:
+async def build_twin(person: dict, mock: bool = MOCK) -> dict:
     name = (person.get("name") or "Someone").strip()
     about = (person.get("about") or "").strip()
     gh = await fetch_github(person.get("github") or "")
-    if MOCK:
+    if mock:
         await asyncio.sleep(0.6)
         return {
             "name": name,
@@ -210,12 +231,13 @@ def _mock_sim(a, b, i, rng):
             "best_line_index": 3, "verdict": "Friendly friction over hype vs substance"}
 
 
-async def simulate_one(a: dict, b: dict, i: int, seed: int) -> dict:
+async def simulate_one(a: dict, b: dict, i: int, seed: int, mock: bool = MOCK) -> dict:
+    meter = cost_meter()
     rng = random.Random(seed * 100003 + i)
     setting = rng.choice(SETTINGS)
     opener = rng.choice(OPENERS)
     spark = rng.choice(a["strong_opinions"] + b["strong_opinions"] + a["interests"] + b["interests"])
-    if MOCK:
+    if mock:
         await asyncio.sleep(rng.uniform(0.3, 2.5))
         r = _mock_sim(a, b, i, rng)
     else:
@@ -227,12 +249,13 @@ async def simulate_one(a: dict, b: dict, i: int, seed: int) -> dict:
                 SIM_SCHEMA, max_tokens=1500, effort="low",
             )
         except Exception as e:  # keep the run going; report the failure
-            return {"i": i, "error": str(e)[:200]}
+            return {"i": i, "error": str(e)[:200], "cost": meter["usd"]}
     lines = r["lines"][:10]
     bi = r["best_line_index"] if 0 <= r["best_line_index"] < len(lines) else 0
     best = lines[bi] if lines else {"speaker": "A", "text": ""}
     return {
         "i": i,
+        "cost": round(meter["usd"], 6),
         "setting": setting,
         "topic": r["topic"],
         "chemistry": max(0, min(100, int(r["chemistry"]))),
@@ -265,7 +288,7 @@ REPORT_SCHEMA = {
 }
 
 
-async def final_report(a: dict, b: dict, results: list) -> dict:
+async def final_report(a: dict, b: dict, results: list, mock: bool = MOCK) -> dict:
     ok = [r for r in results if "error" not in r]
     n = len(ok) or 1
     counts = {}
@@ -278,7 +301,7 @@ async def final_report(a: dict, b: dict, results: list) -> dict:
         if quadrant(r) == "click_spar":
             topics[r["topic"]] = topics.get(r["topic"], 0) + 1
     top_topics = sorted(topics.items(), key=lambda kv: -kv[1])[:6]
-    if MOCK or not top:
+    if mock or not top:
         best = top[0] if top else {"i": 0, "best": {"speaker": a["name"], "text": ""}}
         return {
             "headline": f"{a['name']} and {b['name']} clicked and sparred in {stats.get('click_spar', 0)}% of universes",

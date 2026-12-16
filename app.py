@@ -11,7 +11,10 @@ image = (
     .pip_install("anthropic>=0.80", "fastapi[standard]", "httpx")
     .env({"MOCK": os.environ.get("MOCK", "0"),
           "SIM_MODEL": os.environ.get("SIM_MODEL", "claude-haiku-5-5"),
-          "SMART_MODEL": os.environ.get("SMART_MODEL", "claude-opus-5-5")})
+          "SMART_MODEL": os.environ.get("SMART_MODEL", "claude-opus-5-5"),
+          "DAILY_BUDGET_USD": os.environ.get("DAILY_BUDGET_USD", "5"),
+          "MAX_N": os.environ.get("MAX_N", "1000"),
+          "PER_IP_RUNS_HOUR": os.environ.get("PER_IP_RUNS_HOUR", "6")})
     .add_local_python_source("core", "server")
     .add_local_dir("static", "/root/static")
 )
@@ -22,13 +25,13 @@ secrets = [] if os.environ.get("MOCK") == "1" else [modal.Secret.from_name("anth
 
 @app.function(image=image, secrets=secrets, max_containers=50, timeout=300, retries=0)
 @modal.concurrent(max_inputs=20)
-async def simulate(a: dict, b: dict, i: int, seed: int) -> dict:
+async def simulate(a: dict, b: dict, i: int, seed: int, mock: bool) -> dict:
     """One simulated universe: a short conversation between the twins, scored by Claude."""
     import core
-    return await core.simulate_one(a, b, i, seed)
+    return await core.simulate_one(a, b, i, seed, mock)
 
 
-@app.function(image=image, secrets=secrets, timeout=1800)
+@app.function(image=image, secrets=secrets, timeout=1800, max_containers=1)
 @modal.concurrent(max_inputs=20)
 @modal.asgi_app()
 def web():
@@ -36,13 +39,22 @@ def web():
 
     from server import make_api
 
-    async def fanout(a, b, n, seed):
+    budget = modal.Dict.from_name("thousand-conversations-budget", create_if_missing=True)
+
+    class DictLedger:  # daily spend shared by every container
+        async def get(self, day):
+            return float(await budget.get.aio(day, 0.0))
+
+        async def add(self, day, usd):
+            await budget.put.aio(day, float(await budget.get.aio(day, 0.0)) + usd)
+
+    async def fanout(a, b, n, seed, mock):
         # 1,000 universes in parallel across Modal containers, streamed back as each one finishes.
         async for r in simulate.starmap.aio(
-            [(a, b, i, seed) for i in range(n)], order_outputs=False, return_exceptions=True
+            [(a, b, i, seed, mock) for i in range(n)], order_outputs=False, return_exceptions=True
         ):
             if isinstance(r, BaseException):
                 continue
             yield r
 
-    return make_api(fanout, Path("/root/static"))
+    return make_api(fanout, Path("/root/static"), ledger=DictLedger())

@@ -7,10 +7,10 @@ from server import make_api
 SEM = asyncio.Semaphore(50)
 
 
-async def fanout(a, b, n, seed):
+async def fanout(a, b, n, seed, mock):
     async def one(i):
         async with SEM:
-            return await core.simulate_one(a, b, i, seed)
+            return await core.simulate_one(a, b, i, seed, mock)
     for fut in asyncio.as_completed([one(i) for i in range(n)]):
         yield await fut
 

@@ -56,3 +56,17 @@ Models can be swapped with `SIM_MODEL` / `SMART_MODEL` env vars at deploy time.
 - `server.py`: FastAPI routes and SSE stream
 - `local.py`: local runner without Modal
 - `static/index.html`: the live quadrant UI (vanilla JS + SVG)
+
+## Spend guards
+
+Real Claude runs are capped in the app (set these as env vars when you run `modal deploy`):
+
+| Env var | Default | What it does |
+|---|---|---|
+| `MAX_N` | 1000 | Most universes per run |
+| `DAILY_BUDGET_USD` | 5 | Daily cap on Claude spend, tracked in a shared `modal.Dict` (estimate reserved before a run, actual usage recorded after) |
+| `PER_IP_RUNS_HOUR` | 6 | Real runs per visitor per hour |
+| `DEMO_PASSCODE` | unset | Put it in the `anthropic` Modal secret. Visitors without it get the fake-data demo, never real calls |
+
+When a guard trips, the run still happens on fake data and the chart shows a **FAKE DATA** badge instead of
+**LIVE · CLAUDE**. For an absolute ceiling, also set a monthly spend limit on the Anthropic Console.

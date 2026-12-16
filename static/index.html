@@ -64,6 +64,9 @@
   .counter { font-size: 15px; color: var(--text-secondary); }
   .counter b { font-size: 34px; color: var(--text-primary); font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
   .status { margin-left: auto; font-size: 13px; color: var(--text-secondary); font-family: 'JetBrains Mono', monospace; }
+  .badge { font-size: 11px; font-weight: 700; letter-spacing: .06em; padding: 4px 8px; border-radius: 6px; font-family: 'JetBrains Mono', monospace; }
+  .badge.live { background: #0aac2322; color: #4fd16a; }
+  .badge.mock { background: #f2a60022; color: #f2b84a; }
   .status .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--q-click); margin-right: 6px; vertical-align: 1px; }
   .status.live .dot { animation: pulse 1s infinite; }
   @keyframes pulse { 50% { opacity: .25; } }
@@ -165,6 +168,8 @@
     <div class="card runbox">
       <div class="n">Universes to simulate<br><b id="nval">1,000</b></div>
       <input type="range" id="n" min="10" max="1000" step="10" value="1000">
+      <input id="passcode" type="password" placeholder="Passcode for live Claude runs" autocomplete="off"
+        style="background:var(--surface-2);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:13px;outline:none">
       <button class="btn primary" id="run">Run 1,000 universes</button>
       <div class="btns">
         <button class="btn ghost" id="replay" title="Replay the last finished run">Replay last run</button>
@@ -178,6 +183,7 @@
       <div class="charthead">
         <div class="counter"><b id="count">0</b> / <span id="total">1,000</span> universes</div>
         <div class="counter" id="clock" style="font-family:'JetBrains Mono',monospace;font-size:13px"></div>
+        <span class="badge" id="badge" style="display:none"></span>
         <div class="status" id="status"><span class="dot"></span><span id="statusText">Ready</span></div>
       </div>
       <div class="progress"><i id="prog"></i></div>
@@ -411,12 +417,19 @@ function tickClock() {
 }
 function setStatus(t, live) { $("statusText").textContent = t; $("status").classList.toggle("live", !!live); }
 
+function setBadge(live, reason) {
+  const b = $("badge"); b.style.display = "";
+  b.className = "badge " + (live ? "live" : "mock");
+  b.textContent = live ? "LIVE · CLAUDE" : "FAKE DATA";
+  b.title = reason || "";
+}
 function handle(ev, data, animate = true) {
-  if (ev === "status") setStatus(data.msg, true);
+  if (ev === "mode") setBadge(data.live, data.reason);
+  else if (ev === "status") setStatus(data.msg, true);
   else if (ev === "twins") { twins = data; renderTwins(data); }
   else if (ev === "result") addResult(data, animate);
   else if (ev === "report") { report = data; renderReport(data); }
-  else if (ev === "done") stopClock(), setStatus(`Done · ${fmt(results.length)} universes` + (errors ? ` · ${errors} failed` : ""), false);
+  else if (ev === "done") stopClock(), setStatus(`Done · ${fmt(results.length)} universes` + (errors ? ` · ${errors} failed` : "") + (data.cost_usd ? ` · $${data.cost_usd.toFixed(2)}` : ""), false);
 }
 
 $("run").onclick = async () => {
@@ -425,7 +438,7 @@ $("run").onclick = async () => {
   const n = +nInput.value; resetState(n); setStatus("Connecting", true); startClock();
   const log = [];
   try {
-    const res = await fetch("/api/run", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ a: person("a"), b: person("b"), n }) });
+    const res = await fetch("/api/run", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ a: person("a"), b: person("b"), n, passcode: $("passcode").value }) });
     const reader = res.body.getReader(); const dec = new TextDecoder(); let buf = "";
     while (true) {
       const { value, done } = await reader.read(); if (done) break;
@@ -465,6 +478,12 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 $("copyOpener").onclick = () => { navigator.clipboard.writeText($("rOpener").textContent); $("copyOpener").textContent = "Copied"; setTimeout(() => $("copyOpener").textContent = "Copy opener", 1200); };
 $("openQuoted").onclick = () => { const r = results.find(r => r.i === report?.quoted_universe); r && openUniverse(r); };
 
+$("passcode").value = localStorage.getItem("tc:passcode") || "";
+$("passcode").oninput = () => localStorage.setItem("tc:passcode", $("passcode").value);
+fetch("/api/config").then(r => r.json()).then(c => {
+  if (!c.passcode_required) $("passcode").style.display = "none";
+  nInput.max = c.max_n; if (+nInput.value > c.max_n) { nInput.value = c.max_n; syncN(); }
+}).catch(() => {});
 resetState(+nInput.value);
 </script>
 </body>
