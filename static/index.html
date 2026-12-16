@@ -1052,10 +1052,10 @@ function addTrace(d) {
   const row = document.createElement("div");
   row.innerHTML = `<span class="ts">${t.padStart(5, " ")}s</span><span class="tag ${d.step}">${d.step.toUpperCase()}</span>${esc(d.msg)}${isMock ? ' <span style="color:#f2b84a">(fake data)</span>' : ""}`;
   const box = $("trace"); box.appendChild(row); box.scrollTop = box.scrollHeight;
-  const lis = $("plan").querySelectorAll("li"), pool = planSteps.length === 5;
-  const idx = pool ? { twin: 0, modal: poolRanked ? 3 : 1, plan: 2, judge: 3, report: 4 }[d.step] : STEP_IDX[d.step];
+  const lis = $("plan").querySelectorAll("li"), pool = MODE === "pool";
+  const idx = pool ? { twin: 0, modal: poolRanked ? 3 : 1, plan: 2, judge: 3, report: 4 }[d.step] : { twin: 0, plan: 1, modal: 2, judge: 4, report: 4 }[d.step];
   for (let i = 0; i < Math.min(idx ?? 0, lis.length); i++) lis[i].classList.add("done");
-  if (d.step === "report" && /quotes/.test(d.msg)) lis.forEach(l => l.classList.add("done"));
+  if (d.step === "report" && /quotes|inspired|wins/.test(d.msg)) lis.forEach(l => l.classList.add("done"));
 }
 let poolTwins = null, poolPairs = [], poolRanked = false;
 let pairStats = {};

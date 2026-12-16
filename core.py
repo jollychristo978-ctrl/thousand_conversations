@@ -303,7 +303,8 @@ async def draft_openers(a: dict, b: dict, mock: bool = MOCK) -> list:
     rep = await _json_call(
         SMART_MODEL,
         "You write first messages between two real people who have never met. Refer to people by name or 'they'; "
-        "never assume a gender. Never mention AI, twins, simulations or universes.",
+        "never assume a gender. Never mention AI, twins, simulations or universes. Use only facts that appear in the "
+        "profiles; never invent or embellish (if someone loves jazz, do not say they play it).",
         f"{_twin_card('A', a)}\n{_twin_card('B', b)}\n\nWrite exactly 4 different first messages that {a['name']} "
         f"could send {b['name']}, one per angle, in this order: {', '.join(OPENER_ANGLES)}. Each under 30 words, "
         "specific to these two people, sounding like a real person texting.",
