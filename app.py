@@ -16,7 +16,8 @@ image = (
     .add_local_dir("static", "/root/static")
 )
 app = modal.App("thousand-conversations")
-secrets = [modal.Secret.from_name("anthropic")]
+# MOCK=1 deploys need no Anthropic key, so the secret is only required for real runs.
+secrets = [] if os.environ.get("MOCK") == "1" else [modal.Secret.from_name("anthropic")]
 
 
 @app.function(image=image, secrets=secrets, max_containers=50, timeout=300, retries=0)
