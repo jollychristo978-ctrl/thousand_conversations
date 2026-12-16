@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>1,000 Conversations</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif&text=0123456789%25%23%2C.&display=swap" rel="stylesheet">
 <link href="https://fonts.googleapis.com/css2?family=IM+Fell+English:ital@0;1&family=IBM+Plex+Mono:wght@400;500;600&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
   :root {
@@ -20,7 +21,7 @@
     --text-primary: var(--ink);
     --text-secondary: var(--ink-soft);
     --text-dim: #9A8F86;
-    --serif: 'IM Fell English', Georgia, serif;
+    --serif: 'Instrument Serif', 'IM Fell English', Georgia, serif;
     --mono: 'IBM Plex Mono', ui-monospace, monospace;
     --sans: 'Instrument Sans', system-ui, sans-serif;
     /* quadrant identity: dataviz dark steps, 3 hues + neutral */
@@ -401,6 +402,49 @@
     box-shadow: 0 0 40px 20px var(--q-click); animation: flash .6s ease-out .4s forwards; opacity: 0; }
   @keyframes flash { 0% { opacity: 1; transform: scale(.4); } 100% { opacity: 0; transform: scale(6); } }
   @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+
+  /* ===== the wall of envelopes ===== */
+  #hero { display: block; margin: 6px 0 18px; }
+  .heroline { font-family: var(--serif); font-size: 58px; line-height: 1.1; letter-spacing: -0.01em; color: var(--ink); }
+  .heroline em { color: var(--plum); }
+  .heroline .num { color: var(--plum); }
+  .herometa { font-family: var(--mono); font-size: 11px; letter-spacing: 1.5px; text-transform: uppercase; color: var(--ink-soft); margin-top: 8px; display: flex; gap: 10px; }
+  .herometa b { font-family: var(--serif); font-size: 18px; font-weight: 400; color: var(--ink); letter-spacing: 0; }
+  .wallcard { position: relative; overflow: hidden; }
+  .wallkey { display: flex; gap: 18px; align-items: center; font-family: var(--mono); font-size: 10.5px; letter-spacing: 1px; text-transform: uppercase; color: var(--ink-soft); margin: 10px 2px 8px; }
+  .wallkey .muted { text-transform: none; letter-spacing: 0; margin-left: auto; }
+  .wallkey .env { display: inline-block; width: 16px; vertical-align: -3px; margin-right: 4px; }
+  #wall { display: grid; gap: 5px 4px; padding: 4px 2px 8px; }
+  .env { position: relative; aspect-ratio: 16 / 11; background: var(--ivory); border: 1px solid #D3C5B2; border-radius: 2px; cursor: pointer; }
+  .env::before { content: ""; position: absolute; inset: 0; background:
+      linear-gradient(to top right, transparent calc(50% - .6px), #CDBFAE 50%, transparent calc(50% + .6px)) left top / 50% 62% no-repeat,
+      linear-gradient(to top left, transparent calc(50% - .6px), #CDBFAE 50%, transparent calc(50% + .6px)) right top / 50% 62% no-repeat; }
+  .env.slot { background: transparent; border: 1px dashed #E2D7C7; cursor: default; }
+  .env.slot::before { display: none; }
+  .env.done { background: #F5EFE6; border-color: #DDD1C0; }
+  .env.done::before { opacity: .55; }
+  .env.sw { background: var(--ivory); border-color: #C9B7A4; box-shadow: 0 1px 2px rgba(35,28,26,.12); }
+  .env.sw::after { content: ""; position: absolute; left: 50%; top: 60%; width: 42%; aspect-ratio: 1; border-radius: 50%; transform: translate(-50%, -50%);
+    background: radial-gradient(circle at 35% 35%, #9A5B76, var(--plum) 60%, #5E3245); }
+  .env.in { animation: envIn .45s cubic-bezier(.2,.8,.2,1); }
+  .env.sw.in::after { animation: seal .5s cubic-bezier(.2,.8,.2,1) .15s backwards; }
+  @keyframes envIn { from { transform: translateY(-8px) rotate(-4deg); opacity: 0; } to { transform: none; opacity: 1; } }
+  @keyframes seal { from { transform: translate(-50%, -50%) scale(1.8); opacity: 0; } to { transform: translate(-50%, -50%) scale(1); opacity: 1; } }
+  .env:not(.slot):hover { outline: 2px solid var(--honey); outline-offset: 1px; z-index: 2; }
+  #wall.finale .env { opacity: .18; transition: opacity .9s; }
+  #wall.finale .env.sw { opacity: .4; }
+  #wall.finale .env.quoted { opacity: 1; z-index: 3; transform: scale(2.2); outline: 2px solid var(--honey); animation: qpulse 1.1s ease-in-out 3; transition: transform .6s; }
+  @keyframes qpulse { 50% { box-shadow: 0 0 0 6px #E0C39266; } }
+  .howcard summary { cursor: pointer; font-family: var(--serif); font-size: 22px; color: var(--ink); list-style: none; }
+  .howcard summary::-webkit-details-marker { display: none; }
+  .howcard summary::before { content: "+ "; color: var(--plum); }
+  .howcard[open] summary::before { content: "− "; }
+  .howcard summary .muted { font-family: var(--mono); font-size: 10.5px; letter-spacing: 1px; text-transform: uppercase; margin-left: 10px; }
+  .howgrid { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 16px; margin-top: 12px; }
+  .letter .acts { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; row-gap: 12px; }
+  .letter .note { flex-basis: 100%; margin-top: 4px; }
+  .tabs .demo { margin-left: 10px; border: 0; }
+  #constel { overflow: visible; }
 </style>
 </head>
 <body>
@@ -414,6 +458,7 @@
   <div class="tabs" id="tabs">
     <button data-mode="pair" class="on">Two people</button>
     <button data-mode="pool">Who should meet? (3 to 6 people)</button>
+    <button type="button" class="btn ghost demo" id="demoBtn" title="Fill in fictional example people">Load demo people</button>
   </div>
   <section id="setup">
     <div id="people"></div>
@@ -434,37 +479,39 @@
     <button class="btn ghost" id="editBtn">Edit inputs</button></div>
 
   <section id="hero">
-    <div class="stat big"><div class="v" id="hSwap">0</div><div><div class="l">universes ended with them<br><b>swapping numbers</b> or making plans</div><div class="sub" id="hSwapPct">waiting for a run</div></div></div>
-    <div class="stat"><div class="v" id="hRun">0</div><div class="l">universes simulated</div></div>
-    <div class="stat"><div class="v" id="hCS" style="color:var(--q-click)">–</div><div class="l">click &amp; spar</div></div>
-    <div class="stat"><div class="v" id="hCont">–</div><div class="l">Modal containers</div></div>
+    <div class="heroline">In <span class="num" id="hSwap">0</span> of <span id="hRun">0</span> universes, they <em>swapped numbers</em>.</div>
+    <div class="herometa"><span id="hSwapPct">waiting for a run</span><span>·</span><span><b id="hCont">–</b> Modal containers</span></div>
   </section>
 
   <section id="poolPanel" class="card">
-    <div><h4>Screening every pair · line strength = click &amp; spar</h4><svg id="constel" viewBox="0 0 460 400" width="460" height="400"></svg><div class="matrix hidden" id="matrix"></div></div>
+    <div><h4>Screening every pair · line strength = click &amp; spar</h4><svg id="constel" viewBox="0 0 560 440" width="560" height="440"></svg><div class="matrix hidden" id="matrix"></div></div>
     <div><h4>Leaderboard · who should meet</h4><ol class="rank" id="rank"><li class="muted">Ranking appears when screening finishes.</li></ol>
       <div class="muted" id="poolNote"></div></div>
   </section>
 
   <section id="stage">
     <div class="leftcol">
-    <div class="card chartcard">
+    <div class="card wallcard chartcard">
       <div class="charthead">
         <div class="counter"><b id="count">0</b> / <span id="total">1,000</span> universes</div>
-        <div class="counter" id="clock" style="font-family:'JetBrains Mono',monospace;font-size:13px"></div>
+        <div class="counter" id="clock"></div>
         <span class="badge" id="badge" style="display:none"></span>
         <div class="status" id="status"><span class="dot"></span><span id="statusText">Ready</span></div>
       </div>
       <div class="progress"><i id="prog"></i></div>
-      <svg id="chart" viewBox="0 0 1100 580" role="img" aria-label="Scatter of simulated conversations: chemistry on x, productive disagreement on y"></svg>
+      <div class="wallkey"><span><i class="env sw"></i> swapped numbers</span><span><i class="env"></i> said goodbye</span><span class="muted">Each envelope is one universe. Hover to peek, click to read.</span></div>
+      <div id="wall"></div>
       <div class="tip" id="tip"></div>
-      <div id="tableview"></div>
     </div>
+    <details class="card howcard" id="how"><summary>How they got on <span class="muted">chemistry × good arguments, every universe</span></summary>
+      <div class="howgrid"><div style="position:relative"><svg id="chart" viewBox="0 0 1100 580" role="img" aria-label="Scatter of simulated conversations: chemistry on x, productive disagreement on y"></svg><div class="tip" id="tip2"></div></div>
+      <div class="tallies" id="tallies"></div></div>
+      <div id="tableview"></div>
+    </details>
     <div class="card trace"><h4>Agent trace</h4><ol id="plan"><li>Waiting for a run</li></ol><div id="trace"></div></div>
     </div>
     <div class="side">
-      <div class="card tallies" id="tallies"></div>
-      <div class="card feed"><h4>Best sparring moments, live</h4><div id="feed"><div class="muted">Moments of good disagreement will stream in here.</div></div></div>
+            <div class="card feed"><h4>Best sparring moments, live</h4><div id="feed"><div class="muted">Moments of good disagreement will stream in here.</div></div></div>
       <div class="card"><h4>The twins</h4><div class="twins" id="twins"><div class="muted">Built from what each person shares.</div><div></div></div></div>
     </div>
   </section>
@@ -489,13 +536,13 @@
         <a class="btn send" id="waBtn" target="_blank" rel="noopener">Send the opener →</a>
         <button class="btn ghost" id="copyOpener">Copy</button>
         <button class="btn ghost" id="openQuoted">Read universe</button>
-        <div class="note" id="rFrom">Both sides consent. Every word quotes a real universe. Opens WhatsApp ready to send.</div>
+        <div class="note" id="rFrom">Inspired by universe <b id="insp">#1</b>, a real simulated conversation. Only you see this. Opens WhatsApp ready to send.</div>
       </div>
     </div>
   </section>
   <footer class="muted" style="margin-top:22px;font-family:'JetBrains Mono',monospace;font-size:11.5px">
-    Each dot is one universe: a short conversation between two AI twins, simulated and judged by Claude Haiku 5.5 inside its own Modal container call.
-    The twins and the matchmaker's verdict come from Claude Sonnet 5.5. Click any dot to read that universe.
+    Each envelope is one universe: a short conversation between two AI twins, simulated and judged by Claude Haiku 5.5 inside its own Modal container call.
+    The twins and the matchmaker's verdict come from Claude Sonnet 5.5. Click any envelope to read that universe.
   </footer>
 </div>
 
@@ -567,6 +614,14 @@ function resetState(n) {
   $("hSwapPct").textContent = "waiting for results";
   $("trace").innerHTML = ""; $("plan").innerHTML = ""; svg.classList.remove("finale"); traceT0 = performance.now();
   $("poolPanel").classList.remove("on"); $("constel").innerHTML = ""; poolRanked = false;
+  buildWall(n);
+}
+const wall = $("wall");
+function buildWall(n) {
+  const cols = n >= 600 ? 50 : n >= 200 ? 30 : 20;
+  wall.style.gridTemplateColumns = `repeat(${cols}, minmax(0, 1fr))`;
+  wall.classList.remove("finale");
+  wall.innerHTML = '<div class="env slot"></div>'.repeat(n);
 }
 
 let errors = 0, swappedCount = 0;
@@ -583,6 +638,8 @@ function addResult(r, animate = true) {
     const ring = el("circle", { cx: x, cy: y, r: 4, stroke: Q[k].color, class: "ring" }, dotsG);
     setTimeout(() => ring.remove(), 900);
   }
+  const env = wall.children[results.length - 1];
+  if (env) { env.className = "env " + (r.swapped ? "sw" : "done") + (animate ? " in" : ""); env.dataset.i = results.length - 1; }
   countTo($("count"), results.length);
   $("prog").style.width = (100 * results.length / N) + "%";
   if (animate) scheduleTallies();
@@ -661,8 +718,11 @@ function renderReport(rep) {
   $("rOpener").textContent = ""; $("postmark").classList.remove("stamp");
   const dot = idx >= 0 ? dotsG.querySelector(`[data-i="${idx}"]`) : null;
   if (dot) { dot.classList.add("hl"); dot.setAttribute("r", 10); dotsG.appendChild(dot); }
+  const env = idx >= 0 ? wall.querySelector(`[data-i="${idx}"]`) : null;
+  wall.classList.add("finale"); if (env) env.classList.add("quoted");
+  $("insp").textContent = "#" + fmt((rep.quoted_universe ?? 0) + 1);
   countTo($("rNum"), rep.swapped ?? swappedCount);
-  finale(dot, rep.opener);
+  finale(env || dot, rep.opener);
 }
 // "The moment it lands": thread from the quoted dot to the letter, letter unfolds, opener writes itself, seal stamps
 function finale(dot, opener) {
@@ -685,7 +745,19 @@ function finale(dot, opener) {
 }
 
 // ---------------- hover + click (hit target larger than mark)
-const tip = $("tip");
+const tip = $("tip2"), wtip = $("tip");
+wall.addEventListener("mousemove", e => {
+  const t = e.target.closest(".env"); 
+  if (!t || t.dataset.i === undefined) { wtip.style.display = "none"; return; }
+  const r = results[+t.dataset.i], last = r.lines?.[r.lines.length - 1];
+  wtip.innerHTML = `<div class="m">#${r.i + 1} · ${r.swapped ? "swapped numbers" : "said goodbye"}</div><div style="color:var(--ink-soft);font-size:12px;margin-bottom:4px">${esc(r.setting)}</div>${last ? `<b>${esc(last.speaker)}:</b> “${esc(last.text)}”` : ""}`;
+  const box = wall.parentElement.getBoundingClientRect();
+  wtip.style.display = "block";
+  wtip.style.left = Math.min(e.clientX - box.left + 14, box.width - 330) + "px";
+  wtip.style.top = (e.clientY - box.top + 14) + "px";
+});
+wall.addEventListener("mouseleave", () => wtip.style.display = "none");
+wall.addEventListener("click", e => { const t = e.target.closest(".env"); if (t && t.dataset.i !== undefined) openUniverse(results[+t.dataset.i]); });
 svg.addEventListener("mousemove", e => {
   const pt = svg.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY;
   const p = pt.matrixTransform(svg.getScreenCTM().inverse());
@@ -721,6 +793,7 @@ document.addEventListener("keydown", e => e.key === "Escape" && $("drawer").clas
 // ---------------- table view (accessibility)
 $("tableBtn").onclick = () => {
   const tv = $("tableview"); const on = tv.style.display !== "block";
+  if (on) $("how").open = true;
   tv.style.display = on ? "block" : "none"; svg.style.display = on ? "none" : "block";
   $("tableBtn").textContent = on ? "Chart view" : "Table view";
   if (on) tv.innerHTML = `<table class="tv"><tr><th>#</th><th>Quadrant</th><th>Chem</th><th>Spar</th><th>Setting</th><th>Best line</th></tr>${results.slice().sort((a, b) => a.i - b.i).map(r => `<tr><td>${r.i + 1}</td><td>${Q[quad(r)].name}</td><td>${r.chemistry}</td><td>${r.sparring}</td><td>${esc(r.setting)}</td><td>${esc(r.best.text)}</td></tr>`).join("")}</table>`;
@@ -783,6 +856,20 @@ function poolPeople() {
   const named = Array.from({ length: POOL_N }, (_, i) => person("p" + i)).filter(p => p.name);
   return named.length >= 3 ? named : Array.from({ length: POOL_N }, (_, i) => person("p" + i, POOL_DEFAULT[i]));
 }
+const DEMO = [
+  { name: "Maya", github: "", about: "Robotics PhD who builds tiny walking robots out of cardboard. Thinks most AI demos are magic tricks. Will defend analogue synths to the death.", spotify: "Bonobo, Floating Points, Khruangbin, Aphex Twin", kindle: "\"The purpose of a system is what it does.\" (Stafford Beer)\n\"Make it work, then make it right.\"" },
+  { name: "Theo", github: "", about: "Ships a side project every weekend, mostly half-finished. Believes hype is what pays for the boring science. Runs a 6am climbing club.", spotify: "Fred again.., Jamie xx, Little Simz, Kaytranada", kindle: "\"Done is better than perfect.\"\n\"Strong opinions, weakly held.\"" },
+  { name: "Priya", github: "", about: "Medical student who codes on the side. Wants hospitals to stop faxing. Thinks small towns beat big cities for happiness.", spotify: "Arooj Aftab, Nils Frahm, Anoushka Shankar", kindle: "\"The map is not the territory.\"\n\"Care is a practice, not a feeling.\"" },
+  { name: "Jonas", github: "", about: "Product designer, ex-architect. Hates dark patterns, loves brutalist buildings. Insists the best software is boring.", spotify: "Radiohead, Burial, Nick Drake, Caribou", kindle: "\"Less, but better.\" (Dieter Rams)\n\"Form follows failure.\"" },
+  { name: "Lena", github: "", about: "Runs a supper club and a climate startup. Thinks everyone should learn to cook one dish perfectly. Sceptical of carbon offsets.", spotify: "Rosalía, Fleetwood Mac, Hiatus Kaiyote", kindle: "\"The future is already here, it's just not evenly distributed.\"" },
+  { name: "Sam", github: "", about: "Maths undergrad and chess streamer. Thinks intuition is just compressed experience. Will argue that cereal is soup.", spotify: "Tom Misch, Daft Punk, Hania Rani", kindle: "\"In mathematics you don't understand things. You just get used to them.\" (von Neumann)" },
+];
+$("demoBtn").onclick = () => {
+  if (running) return;
+  const keys = MODE === "pool" ? DEMO.map((_, i) => "p" + i) : ["a", "b"];
+  keys.forEach((k, i) => ["name", "github", "about", "spotify", "kindle"].forEach(f => localStorage.setItem(`tc:${k}:${f}`, DEMO[i][f])));
+  renderPeople();
+};
 renderPeople();
 
 let t0 = 0, clockTimer = null;
@@ -821,15 +908,18 @@ let poolTwins = null, poolPairs = [], poolRanked = false;
 let pairStats = {};
 function renderMatrix(d) {
   poolTwins = d.twins; poolPairs = d.pairs; poolRanked = false; pairStats = {};
-  const N = d.twins.length, cx = 230, cy = 195, R = 140, g = $("constel");
+  const N = d.twins.length, cx = 280, cy = 220, R = 140, g = $("constel");
   const pos = d.twins.map((_, i) => [cx + R * Math.cos(-Math.PI / 2 + 2 * Math.PI * i / N), cy + R * Math.sin(-Math.PI / 2 + 2 * Math.PI * i / N)]);
   let h = d.pairs.map(([x, y], pi) => `<line class="pl" id="pl${pi}" x1="${pos[x][0]}" y1="${pos[x][1]}" x2="${pos[y][0]}" y2="${pos[y][1]}" stroke-width="1" opacity="0.08"/>`).join("");
   h += d.twins.map((t, i) => {
-    const [x, y] = pos[i];
+    const [x, y] = pos[i], th = -Math.PI / 2 + 2 * Math.PI * i / N, co = Math.cos(th), si = Math.sin(th);
+    // labels sit outside the ring, so the threads (chords) never cross them
+    const lx = cx + (R + 36) * co, ly = cy + (R + 36) * si + (si < -0.5 ? -8 : si > 0.5 ? 8 : -3);
+    const an = co > 0.25 ? "start" : co < -0.25 ? "end" : "middle";
     return `<g class="node" id="nd${i}" data-x="${x}" data-y="${y}"><circle cx="${x}" cy="${y}" r="24"/>
       <text class="ini" x="${x}" y="${y + 8}" text-anchor="middle">${esc((t.name || "?")[0].toUpperCase())}</text>
-      <text class="nm" x="${x}" y="${y + 40}" text-anchor="middle">${esc(t.name)}</text>
-      ${t.archetype ? `<text class="ar" x="${x}" y="${y + 53}" text-anchor="middle">The ${esc(t.archetype)}</text>` : ""}</g>`;
+      <text class="nm" x="${lx}" y="${ly}" text-anchor="${an}">${esc(t.name)}</text>
+      ${t.archetype ? `<text class="ar" x="${lx}" y="${ly + 13}" text-anchor="${an}">The ${esc(t.archetype)}</text>` : ""}</g>`;
   }).join("");
   g.innerHTML = h;
   $("poolPanel").classList.add("on"); $("poolNote").textContent = "";
@@ -917,7 +1007,7 @@ $("run").onclick = async () => {
   const log = [];
   try {
     const payload = MODE === "pool"
-      ? { people: poolPeople(), n, k: 10, passcode: $("passcode").value }
+      ? { people: poolPeople(), n, k: 30, passcode: $("passcode").value }
       : { a: person("a", "Ada"), b: person("b", "Grace"), n, passcode: $("passcode").value };
     const res = await fetch(MODE === "pool" ? "/api/pool" : "/api/run", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
     const reader = res.body.getReader(); const dec = new TextDecoder(); let buf = "";

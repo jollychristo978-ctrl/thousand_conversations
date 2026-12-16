@@ -155,7 +155,7 @@ def make_api(fanout, static_dir: Path = STATIC, ledger=None) -> FastAPI:
                                  "the reason to meet + opener"})
         try:
             rep = await core.final_report(a, b, results, mock)
-            yield core.sse("trace", {"step": "report", "msg": f"Opener quotes universe #{rep['quoted_universe'] + 1}"})
+            yield core.sse("trace", {"step": "report", "msg": f"Opener inspired by universe #{rep['quoted_universe'] + 1}, opens on the argument"})
         except Exception as e:
             rep = {"error": str(e)[:300]}
         yield core.sse("report", rep)
@@ -202,7 +202,7 @@ def make_api(fanout, static_dir: Path = STATIC, ledger=None) -> FastAPI:
         body = await req.json()
         people = [p for p in body.get("people", []) if (p.get("name") or "").strip()][:MAX_POOL]
         n = max(1, min(MAX_N, int(body.get("n", 100))))
-        k = max(2, min(20, int(body.get("k", 10))))
+        k = max(2, min(40, int(body.get("k", 30))))
         seed = int(body.get("seed") or random.randint(1, 10**6))
         pairs = list(itertools.combinations(range(len(people)), 2))
         est = len(people) * EST_PER_TWIN + EST_REPORT + (len(pairs) * k + n) * EST_PER_UNIVERSE

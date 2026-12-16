@@ -1,18 +1,23 @@
 # 1,000 Conversations
 
-Two people. Their AI twins meet in **1,000 parallel universes** at once on Modal. Claude scores every conversation on
-**chemistry** and **productive disagreement**, and a live chart fills up as the universes finish:
+Two people. Their AI twins meet in **1,000 parallel universes** at once on Modal. Each universe comes back as an
+envelope on a wall of 1,000: sealed in plum if the twins **swapped numbers or made plans**, open if they just said
+goodbye. The headline counts up live: *"In 412 of 1,000 universes, they swapped numbers."*
+
+Claude also scores every conversation on **chemistry** and **productive disagreement** (in the collapsible
+"How they got on" map):
 
 | | low disagreement | high disagreement |
 |---|---|---|
 | **high chemistry** | Easy friends | **Click & spar** (the best kind) |
 | **low chemistry** | Polite & boring | Just clash |
 
-At the end, Claude reads the best moments and writes **the reason you two should meet** and **an opener that quotes
-the best sparring moment** from one of the universes, so it could only be sent to that person. One tap opens it in
-**WhatsApp**, ready to send.
+At the end, Claude reads the best moments and writes **the reason you two should meet** (quoting what each person
+chose to share) and **an opener that starts on the exact argument they sparred best on** ("Settle something for
+me: ..."), so it could only be sent to that person. The receiver never sees universes or AI; only the sender sees
+"inspired by universe #N". One tap opens it in **WhatsApp**, ready to send.
 
-**Who should meet?** Pool mode takes 3 to 6 people, screens every pair cheaply (10 universes each, all in parallel on
+**Who should meet?** Pool mode takes 3 to 6 people, screens every pair cheaply (30 universes each, all in parallel on
 Modal), ranks the pairs and sends the most promising one to the full 1,000-universe run.
 
 **Choose what to share.** Each person decides what their twin is built from: a few lines, a GitHub username, pasted
@@ -20,19 +25,31 @@ Spotify top artists, pasted Kindle highlights. Nothing else is read.
 
 **Agent trace.** A live panel shows the agent's plan, what was sent to Modal, how many containers ran it, and what came back.
 
-Built solo at the AI Agents Lab Pre-Christmas Hack at Imperial (Track 01: Modal, Track 03: 1soul Matchmaker).
+Built solo at the AI Agents Lab Pre-Christmas Hack at Imperial.
+
+## Tracks and sponsors
+
+- **Track 03 · 1soul Matchmaker.** It spots who should meet (pool mode ranks every pair), gives a specific reason
+  (quoting what each person chose to share), writes an opener only they'd get, and lets each person choose what
+  their twin is built from. The look follows 1soul's warm, letter-writing style (no 1soul logo is used).
+- **Track 01 · Best agent on Modal.** The agent plans, fans out up to 1,000 Claude calls across up to 100 Modal
+  containers (`starmap`, 10 concurrent inputs each), streams each result back, and the trace panel shows what it
+  decided, what ran on Modal, how many containers, and what came back.
+- **Anthropic.** Claude Sonnet 5.5 builds the twins and writes the verdict; Claude Haiku 5.5 simulates and judges
+  every universe with structured outputs.
+
 
 ## How it works
 
 1. **Twins.** Each person shares a name, a few lines and optionally a GitHub username, Spotify top artists or Kindle highlights. Claude Sonnet 5.5 builds a twin:
    voice, interests, strong opinions, quirks (public GitHub bio and repos are pulled in when given).
 2. **Fan-out on Modal.** `simulate.starmap.aio(..., order_outputs=False)` launches N universes (default 1,000) across
-   up to 50 Modal containers with 20 concurrent inputs each. Every universe gets a different setting (stuck in a lift,
+   up to 100 Modal containers with 10 concurrent inputs each. Every universe gets a different setting (stuck in a lift,
    a 3am hackathon, a delayed train...), a different opening dynamic and a different spark topic.
 3. **Simulate + judge.** Each universe is one Claude Haiku 5.5 call with structured output: a 6-8 line conversation,
-   then chemistry (0-100), sparring (0-100), the best line and a verdict.
-4. **Live stream.** Results stream back over server-sent events the moment each container finishes, so the chart
-   fills in real time.
+   then chemistry (0-100), sparring (0-100), whether they swapped numbers, the best line and a verdict.
+4. **Live stream.** Results stream back over server-sent events the moment each container finishes, so the wall of
+   envelopes fills in real time.
 5. **Matchmaker.** Claude Sonnet 5.5 reads the quadrant split, the topics that produced the best sparring and the top
    moments, and writes the reason to meet plus the opener.
 

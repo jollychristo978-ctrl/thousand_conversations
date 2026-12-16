@@ -376,7 +376,7 @@ async def final_report(a: dict, b: dict, results: list, mock: bool = MOCK) -> di
             "reason_to_meet": "You share a love of building things fast, and you disagree about whether hype helps or hurts. That argument gets better every time you have it.",
             "what_theyll_argue_about": "Whether hype funds substance or replaces it.",
             "what_not_to_talk_about": f"Skip {clash[0]['topic'] if clash else 'work'} on the first coffee: it went cold in most universes.",
-            "opener": f"In universe #{best['i'] + 1} you told me \"{best['best']['text']}\". I'm here to collect that coffee.",
+            "opener": f"Settle something for me: does hype fund substance or replace it? I have a strong opinion and I suspect you have the opposite one. Coffee this week?",
             "opener_from": a["name"],
             "quoted_universe": best["i"],
             **extra,
@@ -404,8 +404,10 @@ async def final_report(a: dict, b: dict, results: list, mock: bool = MOCK) -> di
         "reason_to_meet (2-3 sentences, specific, quoting at least one real item from what EACH person shared, in "
         "quotes); what_theyll_argue_about (one sentence); what_not_to_talk_about (one sentence, drawn from the "
         "universes that went cold, naming the topic); and an opener: the first message one of them should send the "
-        "other in real life, which quotes the best sparring moment above (say which universe) and could only be "
-        "sent to this person. opener_from is the sender's name. quoted_universe is the universe index number.",
+        "other in real life. It opens on the argument topic from the best sparring moment above (for example "
+        "'Settle something for me: ...'), takes a side, invites them to take the other, and could only be sent to "
+        "this person. It must NOT mention universes, simulations, twins or AI: the receiver has never seen them. "
+        "Under 45 words. opener_from is the sender's name. quoted_universe is the number of the universe that inspired the opener.",
         REPORT_SCHEMA, max_tokens=4000, effort="medium",
     )
     rep["quoted_universe"] = int(rep["quoted_universe"]) - 1

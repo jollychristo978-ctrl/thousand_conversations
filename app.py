@@ -24,8 +24,8 @@ app = modal.App("thousand-conversations")
 secrets = [] if os.environ.get("MOCK") == "1" else [modal.Secret.from_name("anthropic")]
 
 
-@app.function(image=image, secrets=secrets, max_containers=50, timeout=300, retries=0)
-@modal.concurrent(max_inputs=20)
+@app.function(image=image, secrets=secrets, max_containers=100, timeout=300, retries=0)
+@modal.concurrent(max_inputs=10)
 async def simulate(a: dict, b: dict, i: int, seed: int, mock: bool) -> dict:
     """One simulated universe: a short conversation between the twins, scored by Claude."""
     import core
