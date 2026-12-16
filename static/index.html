@@ -454,6 +454,22 @@
   .where .wr.worst .wb i { background: var(--stone); }
   .where .wp { font-family: var(--serif); font-size: 20px; text-align: right; }
   .where .wn { font-family: var(--mono); font-size: 10px; letter-spacing: 1px; text-transform: uppercase; color: var(--ink-soft); }
+  .otest { display: none; }
+  .otest.on { display: block; }
+  .orow { padding: 10px 0; border-bottom: 1px solid var(--rule); }
+  .orow:last-child { border-bottom: 0; }
+  .orow .oa { font-family: var(--mono); font-size: 9.5px; letter-spacing: 1.5px; text-transform: uppercase; color: var(--ink-soft); }
+  .orow .ot { font-family: var(--serif); font-size: 16px; line-height: 1.3; color: var(--ink); margin: 3px 0 6px; }
+  .orow .obar { display: grid; grid-template-columns: 1fr 44px 74px; gap: 8px; align-items: center; }
+  .orow .ob { height: 6px; background: #EFE6D8; border-radius: 9999px; overflow: hidden; }
+  .orow .ob i { display: block; height: 100%; width: 0; background: var(--stone); border-radius: 9999px; transition: width .4s; }
+  .orow .op { font-family: var(--serif); font-size: 20px; text-align: right; }
+  .orow .on { font-family: var(--mono); font-size: 9.5px; color: var(--ink-soft); text-align: right; }
+  .orow.lead .ob i { background: var(--plum); }
+  .orow.lead .oa { color: var(--plum); }
+  .otest.final .orow:not(.lead) { opacity: .55; }
+  .otest.final .orow.lead { background: #79435910; border-radius: 10px; padding: 10px; margin: 0 -10px; }
+  .otest.final .orow.lead .oa::after { content: " · winner, sent in the letter"; }
 </style>
 </head>
 <body>
@@ -520,6 +536,7 @@
     <div class="card trace"><h4>Agent trace</h4><ol id="plan"><li>Waiting for a run</li></ol><div id="trace"></div></div>
     </div>
     <div class="side">
+      <div class="card otest" id="otest"><h4>Opener test · which first message gets them swapping numbers?</h4><div id="orows"></div><div class="muted" id="onote"></div></div>
             <div class="card feed"><h4>Best sparring moments, live</h4><div id="feed"><div class="muted">Moments of good disagreement will stream in here.</div></div></div>
       <div class="card"><h4>The twins</h4><div class="twins" id="twins"><div class="muted">Built from what each person shares.</div><div></div></div></div>
     </div>
@@ -625,6 +642,27 @@ function resetState(n) {
   $("trace").innerHTML = ""; $("plan").innerHTML = ""; svg.classList.remove("finale"); traceT0 = performance.now();
   $("poolPanel").classList.remove("on"); $("constel").innerHTML = ""; poolRanked = false;
   buildWall(n);
+  openers = null; oStats = []; $("otest").classList.remove("on", "final"); $("orows").innerHTML = ""; $("onote").textContent = "";
+}
+let openers = null, oStats = [], oPending = false;
+function setOpeners(list) {
+  openers = list; oStats = list.map(() => ({ n: 0, s: 0 }));
+  $("orows").innerHTML = list.map((o, k) => `<div class="orow" id="or${k}"><div class="oa">${esc(o.angle)}</div><div class="ot">“${esc(o.text)}”</div>
+    <div class="obar"><span class="ob"><i></i></span><span class="op">–</span><span class="on">0</span></div></div>`).join("");
+  $("otest").classList.add("on");
+  $("onote").textContent = "Each opener is line 1 in a quarter of the universes. Same people, different first message.";
+}
+function renderOpeners(winner) {
+  if (!openers) return;
+  const rates = oStats.map(o => o.n ? 100 * o.s / o.n : 0), lead = rates.indexOf(Math.max(...rates));
+  oStats.forEach((o, k) => {
+    const row = $("or" + k); if (!row) return;
+    row.querySelector(".ob i").style.width = Math.min(100, rates[k] * 2) + "%";
+    row.querySelector(".op").textContent = o.n ? Math.round(rates[k]) + "%" : "–";
+    row.querySelector(".on").textContent = `${fmt(o.s)} of ${fmt(o.n)}`;
+    row.classList.toggle("lead", winner === undefined ? (k === lead && o.n > 0) : k === winner);
+  });
+  if (winner !== undefined) { $("otest").classList.add("final"); $("onote").textContent = "Winner goes in the letter below."; }
 }
 const wall = $("wall");
 function buildWall(n) {
@@ -647,6 +685,10 @@ function addResult(r, animate = true) {
   if (animate && results.length % 3 === 0) {
     const ring = el("circle", { cx: x, cy: y, r: 4, stroke: Q[k].color, class: "ring" }, dotsG);
     setTimeout(() => ring.remove(), 900);
+  }
+  if (openers && r.opener_k != null && oStats[r.opener_k]) {
+    oStats[r.opener_k].n++; if (r.swapped) oStats[r.opener_k].s++;
+    if (!oPending) { oPending = true; requestAnimationFrame(() => { oPending = false; renderOpeners(); }); }
   }
   const env = wall.children[results.length - 1];
   if (env) { env.className = "env " + (r.swapped ? "sw" : "done") + (animate ? " in" : ""); env.dataset.i = results.length - 1; }
@@ -718,6 +760,7 @@ function renderReport(rep) {
   $("rArgue").innerHTML = markItems(rep.what_theyll_argue_about);
   $("rAvoid").innerHTML = markItems(rep.what_not_to_talk_about || "");
   renderWhere();
+  if (rep.opener_test) { rep.opener_test.forEach(t => oStats[t.k] && (oStats[t.k] = { n: t.n, s: t.swapped })); renderOpeners(rep.opener_winner); }
   $("waBtn").href = "https://wa.me/?text=" + encodeURIComponent(rep.opener);
   const to = twins ? (rep.opener_from === twins.a.name ? twins.b.name : twins.a.name) : "";
   $("waTo").textContent = to; $("rFromName").textContent = rep.opener_from;
@@ -732,7 +775,10 @@ function renderReport(rep) {
   if (dot) { dot.classList.add("hl"); dot.setAttribute("r", 10); dotsG.appendChild(dot); }
   const env = idx >= 0 ? wall.querySelector(`[data-i="${idx}"]`) : null;
   wall.classList.add("finale"); if (env) env.classList.add("quoted");
-  $("insp").textContent = "#" + fmt((rep.quoted_universe ?? 0) + 1);
+  const win = rep.opener_test ? rep.opener_test.find(t => t.k === rep.opener_winner) : null;
+  $("rFrom").innerHTML = win
+    ? `Won the opener test: swapped numbers in <b>${win.rate}%</b> of its ${fmt(win.n)} universes (best example: #${fmt((rep.quoted_universe ?? 0) + 1)}). Only you see this. Opens WhatsApp ready to send.`
+    : `Inspired by universe <b>#${fmt((rep.quoted_universe ?? 0) + 1)}</b>, a real simulated conversation. Only you see this. Opens WhatsApp ready to send.`;
   countTo($("rNum"), rep.swapped ?? swappedCount);
   finale(env || dot, rep.opener);
 }
@@ -999,6 +1045,7 @@ function handle(ev, data, animate = true) {
   else if (ev === "pair_result") updatePair(data);
   else if (ev === "pool_rank") renderRank(data);
   else if (ev === "status") setStatus(data.msg, true);
+  else if (ev === "openers") setOpeners(data.openers);
   else if (ev === "twins") { twins = data; renderTwins(data); }
   else if (ev === "result") addResult(data, animate);
   else if (ev === "report") { report = data; renderReport(data); }

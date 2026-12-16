@@ -29,7 +29,7 @@ PER_IP_RUNS_HOUR = int(os.environ.get("PER_IP_RUNS_HOUR", "30"))
 # Conservative pre-run estimates: Haiku per universe, Sonnet per twin, plus the final report.
 EST_PER_UNIVERSE = float(os.environ.get("EST_PER_UNIVERSE_USD", "0.001"))
 EST_PER_TWIN = 0.03
-EST_REPORT = 0.04
+EST_REPORT = 0.06
 FAN_DESC = os.environ.get("FAN_DESC", "local asyncio pool")
 
 
@@ -138,9 +138,23 @@ def make_api(fanout, static_dir: Path = STATIC, ledger=None) -> FastAPI:
     async def pair_phase(a, b, n, seed, mock, acc):
         """Main 1,000-universe run for one pair of twins, then the matchmaker report."""
         yield core.sse("twins", {"a": a, "b": b})
+        openers = []
+        if n >= 40:
+            yield core.sse("status", {"msg": "Drafting 4 openers to test"})
+            yield core.sse("trace", {"step": "plan", "msg": f"{core.SMART_MODEL} drafts 4 openers; each gets a quarter of the universes"})
+            try:
+                openers = await core.draft_openers(a, b, mock)
+            except Exception as e:
+                yield core.sse("trace", {"step": "plan", "msg": f"Opener drafting failed, running without the test: {str(e)[:120]}"})
+        if openers:
+            yield core.sse("openers", {"openers": openers})
+            variants = [dict(a, forced_opener=o["text"], opener_k=k) for k, o in enumerate(openers)]
+            jobs = [(variants[i % len(variants)], b, i, seed) for i in range(n)]
+        else:
+            jobs = [(a, b, i, seed) for i in range(n)]
         yield core.sse("status", {"msg": f"Fanning out {n:,} conversations"})
         results = []
-        async for tr, r in run_fan([(a, b, i, seed) for i in range(n)], mock, acc, "universes"):
+        async for tr, r in run_fan(jobs, mock, acc, "universes"):
             if tr:
                 yield tr
             if r is None:
@@ -155,7 +169,22 @@ def make_api(fanout, static_dir: Path = STATIC, ledger=None) -> FastAPI:
                                  "the reason to meet + opener"})
         try:
             rep = await core.final_report(a, b, results, mock)
-            yield core.sse("trace", {"step": "report", "msg": f"Opener inspired by universe #{rep['quoted_universe'] + 1}, opens on the argument"})
+            ok = [r for r in results if "error" not in r]
+            if openers and ok:
+                test = []
+                for k, o in enumerate(openers):
+                    rs = [r for r in ok if r.get("opener_k") == k]
+                    test.append({**o, "k": k, "n": len(rs), "swapped": sum(r["swapped"] for r in rs),
+                                 "rate": round(100 * sum(r["swapped"] for r in rs) / len(rs)) if rs else 0})
+                win = max(test, key=lambda t: (t["rate"], t["swapped"]))
+                ex = sorted([r for r in ok if r.get("opener_k") == win["k"]], key=lambda r: (r["swapped"], r["chemistry"]), reverse=True)
+                rep.update({"opener": win["text"], "opener_from": a["name"], "opener_test": test, "opener_winner": win["k"]})
+                if ex:
+                    rep["quoted_universe"] = ex[0]["i"]
+                yield core.sse("trace", {"step": "report", "msg": f"Opener test: \"{win['angle']}\" wins, swapped numbers in "
+                                         f"{win['rate']}% of its {win['n']} universes. The letter sends it."})
+            else:
+                yield core.sse("trace", {"step": "report", "msg": f"Opener inspired by universe #{rep['quoted_universe'] + 1}, opens on the argument"})
         except Exception as e:
             rep = {"error": str(e)[:300]}
         yield core.sse("report", rep)
@@ -173,8 +202,9 @@ def make_api(fanout, static_dir: Path = STATIC, ledger=None) -> FastAPI:
             yield core.sse("mode", {"live": not mock, "reason": reason, "n": n})
             yield plan_event([
                 "Build an AI twin of each person from only what they shared",
+                f"Draft 4 candidate openers with {core.SMART_MODEL} and give each a quarter of the universes",
                 f"Fan out {n:,} universes on Modal: one short conversation each, simulated + judged by {core.SIM_MODEL}",
-                "Stream every verdict back live and place it on the chemistry × sparring map",
+                "Stream every verdict back live: which opener gets them swapping numbers?",
                 f"{core.SMART_MODEL} reads the best moments: reason to meet + an opener only they'd get",
             ])
             yield core.sse("status", {"msg": "Building AI twins", "n": n})
@@ -219,7 +249,7 @@ def make_api(fanout, static_dir: Path = STATIC, ledger=None) -> FastAPI:
                 f"Build AI twins for all {len(people)} people",
                 f"Screen all {len(pairs)} pairs cheaply: {k} universes each ({len(pairs) * k} total) on Modal",
                 "Rank pairs by how often they click and spar",
-                f"Send the most promising pair to the full {n:,}-universe run",
+                f"Send the most promising pair to the full {n:,}-universe run, testing 4 openers",
                 f"{core.SMART_MODEL} writes the reason to meet + opener",
             ])
             yield core.sse("status", {"msg": f"Building {len(people)} AI twins"})

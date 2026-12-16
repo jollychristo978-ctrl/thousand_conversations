@@ -15,7 +15,7 @@ image = (
           "TOTAL_BUDGET_USD": os.environ.get("TOTAL_BUDGET_USD", "5"),
           "MAX_N": os.environ.get("MAX_N", "1000"),
           "PER_IP_RUNS_HOUR": os.environ.get("PER_IP_RUNS_HOUR", "30"),
-          "FAN_DESC": "Modal function `simulate` (up to 50 containers × 20 concurrent each)"})
+          "FAN_DESC": "Modal function `simulate` (up to 100 containers × 10 concurrent each)"})
     .add_local_python_source("core", "server")
     .add_local_dir("static", "/root/static")
 )

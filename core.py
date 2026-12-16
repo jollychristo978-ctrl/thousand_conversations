@@ -281,16 +281,56 @@ def _mock_sim(a, b, i, rng):
             "best_line_index": 3, "verdict": "Friendly friction over hype vs substance"}
 
 
+OPENER_SCHEMA = {
+    "type": "object",
+    "properties": {"openers": {"type": "array", "items": {
+        "type": "object", "properties": {"angle": {"type": "string"}, "text": {"type": "string"}},
+        "required": ["angle", "text"], "additionalProperties": False}}},
+    "required": ["openers"], "additionalProperties": False,
+}
+OPENER_ANGLES = ["shared ground", "the argument", "a question", "playful"]
+
+
+async def draft_openers(a: dict, b: dict, mock: bool = MOCK) -> list:
+    """Four candidate first messages from A to B, one per angle. The fan-out tests which one works."""
+    if mock:
+        return [
+            {"angle": "shared ground", "text": f"You're the other person here who'd rather build than pitch. What are you making right now?"},
+            {"angle": "the argument", "text": "Settle something for me: does hype fund substance or replace it? I'm on one side and I suspect you're on the other."},
+            {"angle": "a question", "text": "Genuine question: what's one thing everyone at this hackathon is wrong about?"},
+            {"angle": "playful", "text": "I've been told we'd argue. I'm free for exactly one coffee's worth of disagreement."},
+        ]
+    rep = await _json_call(
+        SMART_MODEL,
+        "You write first messages between two real people who have never met. Refer to people by name or 'they'; "
+        "never assume a gender. Never mention AI, twins, simulations or universes.",
+        f"{_twin_card('A', a)}\n{_twin_card('B', b)}\n\nWrite exactly 4 different first messages that {a['name']} "
+        f"could send {b['name']}, one per angle, in this order: {', '.join(OPENER_ANGLES)}. Each under 30 words, "
+        "specific to these two people, sounding like a real person texting.",
+        OPENER_SCHEMA, max_tokens=1500, effort="low",
+    )
+    ops = rep["openers"][:4]
+    for k, o in enumerate(ops):
+        o["angle"] = OPENER_ANGLES[k] if k < len(OPENER_ANGLES) else o.get("angle", "")
+    return ops
+
+
 async def simulate_one(a: dict, b: dict, i: int, seed: int, mock: bool = MOCK) -> dict:
     meter = cost_meter()
     rng = random.Random(seed * 100003 + i)
     setting = rng.choice(SETTINGS)
     opener = rng.choice(OPENERS)
+    forced = a.get("forced_opener")
+    if forced:
+        opener = (f"{a['name']} speaks first, and line 1 must be exactly this message, word for word: \"{forced}\". "
+                  f"The conversation then unfolds naturally from how {b['name']} takes it.")
     mood_a, mood_b, pressure = rng.choice(MOODS), rng.choice(MOODS), rng.choice(PRESSURE)
     spark = rng.choice(a["strong_opinions"] + b["strong_opinions"] + a["interests"] + b["interests"])
     if mock:
         await asyncio.sleep(rng.uniform(0.3, 2.5))
         r = _mock_sim(a, b, i, rng)
+        if forced:
+            r["swapped_numbers"] = rng.random() < [0.2, 0.34, 0.26, 0.14][a.get("opener_k", 0) % 4]
     else:
         try:
             r = await _json_call(
@@ -323,6 +363,7 @@ async def simulate_one(a: dict, b: dict, i: int, seed: int, mock: bool = MOCK) -
         "chemistry": r["chemistry"],
         "sparring": r["sparring"],
         "swapped": bool(r.get("swapped_numbers")),
+        "opener_k": a.get("opener_k"),
         "moods": [mood_a, mood_b],
         "verdict": r["verdict"],
         "best": {"speaker": a["name"] if best["speaker"] == "A" else b["name"], "text": best["text"]},
