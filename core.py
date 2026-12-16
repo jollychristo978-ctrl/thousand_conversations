@@ -111,8 +111,9 @@ TWIN_SCHEMA = {
         "interests": {"type": "array", "items": {"type": "string"}},
         "strong_opinions": {"type": "array", "items": {"type": "string"}},
         "quirks": {"type": "array", "items": {"type": "string"}},
+        "shared_items": {"type": "array", "items": {"type": "string"}},
     },
-    "required": ["name", "one_liner", "voice", "interests", "strong_opinions", "quirks"],
+    "required": ["name", "one_liner", "voice", "interests", "strong_opinions", "quirks", "shared_items"],
     "additionalProperties": False,
 }
 
@@ -149,6 +150,7 @@ async def build_twin(person: dict, mock: bool = MOCK) -> dict:
             "interests": h.sample(MOCK_INTERESTS, 4),
             "strong_opinions": h.sample(MOCK_OPINIONS, 3),
             "quirks": ["answers questions with questions"],
+            "shared_items": [x.strip() for x in (spotify or about or "").split(",") if x.strip()][:4] or h.sample(MOCK_INTERESTS, 2),
             "sources": sources,
         }
     shared = [f"What they wrote about themselves:\n{about}" if about else "",
@@ -160,10 +162,11 @@ async def build_twin(person: dict, mock: bool = MOCK) -> dict:
         "You build faithful, specific 'AI twins' of real people from only what they chose to share. "
         "Stay grounded in the evidence; infer plausible opinions from their work, music and reading, but keep "
         "them specific (name tools, artists, books, places, ideas). Opinions should be ones a person might "
-        "actually argue about.",
+        "actually argue about. Refer to the person by name or as 'they': never assume a gender from a name.",
         f"Name: {name}\n\n" + "\n\n".join(x for x in shared if x) + "\n\n"
         "Return the twin: a one-line summary, how they talk (voice), 4-6 interests, "
-        "4-6 strong opinions they'd defend, and 1-3 conversational quirks.",
+        "4-6 strong opinions they'd defend, 1-3 conversational quirks, and shared_items: 3-6 specific items "
+        "copied verbatim from what they shared (a repo name, an artist, a book highlight, a phrase they wrote).",
         TWIN_SCHEMA, max_tokens=4000, effort="low",
     )
     twin["name"] = name
@@ -187,6 +190,11 @@ SETTINGS = [
     "volunteering at the same Christmas market stall",
     "in the queue for a gig, an hour early",
 ]
+MOODS = ["in a great mood", "tired after a long week", "distracted by their phone", "a bit defensive today",
+         "buzzing after good news", "hungry and impatient", "shy at first", "feeling contrarian", "nervous",
+         "relaxed, nowhere to be", "slightly hungover", "in a reflective mood"]
+PRESSURE = ["They have about two minutes before one of them has to leave.", "They have ten minutes.",
+            "They have all evening.", "One of them keeps checking the time.", "They have about half an hour."]
 OPENERS = [
     "One of them has a strong reaction to something the other says early on.",
     "They start with small talk that quickly turns into a real topic.",
@@ -194,8 +202,13 @@ OPENERS = [
     "They discover a shared interest, then disagree about it.",
     "One of them is having a bad day.",
     "They get stuck on a hypothetical.",
+    "One of them misreads the other's joke.",
+    "One of them finds the other's favourite topic a bit boring.",
+    "They start on opposite sides of something they both care about.",
+    "The small talk is awkward and takes a while to warm up.",
 ]
 
+_SUB = {"type": "integer"}
 SIM_SCHEMA = {
     "type": "object",
     "properties": {
@@ -209,25 +222,34 @@ SIM_SCHEMA = {
             },
         },
         "topic": {"type": "string"},
-        "chemistry": {"type": "integer"},
-        "sparring": {"type": "integer"},
+        "riffing": _SUB, "curiosity": _SUB, "warmth": _SUB, "momentum": _SUB,
+        "disagreement": _SUB, "respect": _SUB, "sharpening": _SUB,
+        "swapped_numbers": {"type": "boolean"},
         "best_line_index": {"type": "integer"},
         "verdict": {"type": "string"},
     },
-    "required": ["lines", "topic", "chemistry", "sparring", "best_line_index", "verdict"],
+    "required": ["lines", "topic", "riffing", "curiosity", "warmth", "momentum", "disagreement", "respect",
+                 "sharpening", "swapped_numbers", "best_line_index", "verdict"],
     "additionalProperties": False,
 }
 
 SIM_SYSTEM = (
-    "You simulate a short, realistic first conversation between two people's AI twins, then judge it "
-    "honestly. Write 6-8 short lines (max ~25 words each), alternating speakers A and B, in each twin's "
-    "voice. Let it go wherever it naturally goes: it may click, fizzle, argue or stay polite. Do not force "
-    "a happy ending.\n\nThen score it 0-100:\n"
-    "- chemistry: do they enjoy each other, riff, build on ideas, want to keep talking?\n"
-    "- sparring: productive disagreement. High only if they genuinely disagree AND it stays curious and "
-    "respectful, sharpening both. Pure agreement or hostile arguing both score low.\n"
-    "Use the full range; most conversations are mediocre. best_line_index: the single line that best "
-    "captures their dynamic (prefer a moment of good-natured disagreement). verdict: max 12 words."
+    "You simulate a short, realistic first conversation between two people's AI twins, then judge it as a strict, "
+    "sceptical observer. Write 6-8 short lines (max ~25 words each), alternating speakers A and B, in each twin's "
+    "voice, honouring their mood and the time pressure. Let it go wherever it naturally goes: real first "
+    "conversations often fizzle, stay polite, misfire or get prickly. Do not force a happy ending. Refer to people "
+    "by name or 'they'; never assume a gender.\n\n"
+    "Then rate each 0-10 (integers; use the whole scale; 5 is an ordinary chat between strangers):\n"
+    "- riffing: do they build on each other's ideas and jokes? (0 none, 5 some back-and-forth, 9+ rare, electric)\n"
+    "- curiosity: real questions about the other person? (0 none, 5 polite questions, 9+ fascinated)\n"
+    "- warmth: do they seem to like each other? (0 cold/irritated, 5 cordial, 9+ instant fondness)\n"
+    "- momentum: would they want to keep talking? (0 escape ASAP, 5 indifferent, 9+ can't stop)\n"
+    "- disagreement: how much they genuinely disagree (0 agree on everything, 5 one real difference, 9+ opposed)\n"
+    "- respect: during disagreement, do they stay generous? (0 dismissive/hostile, 5 civil, 9+ steelman each other)\n"
+    "- sharpening: does the disagreement teach either of them something? (0 nothing, 5 a little, 9+ both shift)\n"
+    "swapped_numbers: by the end, did they swap numbers or make a concrete plan to meet again? Only true if it "
+    "explicitly happens in the lines. best_line_index: the single line that best captures their dynamic (prefer a "
+    "moment of good-natured disagreement). verdict: max 12 words."
 )
 
 
@@ -251,7 +273,7 @@ def _mock_sim(a, b, i, rng):
         {"speaker": "A", "text": "That is the most London thing anyone has said to me today."},
         {"speaker": "B", "text": "I'll take it. Buy me a coffee and I'll defend it properly."},
     ]
-    return {"lines": lines, "topic": topic, "chemistry": c, "sparring": s,
+    return {"lines": lines, "topic": topic, "chemistry": c, "sparring": s, "swapped_numbers": c > 72 and rng.random() < 0.6,
             "best_line_index": 3, "verdict": "Friendly friction over hype vs substance"}
 
 
@@ -260,6 +282,7 @@ async def simulate_one(a: dict, b: dict, i: int, seed: int, mock: bool = MOCK) -
     rng = random.Random(seed * 100003 + i)
     setting = rng.choice(SETTINGS)
     opener = rng.choice(OPENERS)
+    mood_a, mood_b, pressure = rng.choice(MOODS), rng.choice(MOODS), rng.choice(PRESSURE)
     spark = rng.choice(a["strong_opinions"] + b["strong_opinions"] + a["interests"] + b["interests"])
     if mock:
         await asyncio.sleep(rng.uniform(0.3, 2.5))
@@ -269,11 +292,19 @@ async def simulate_one(a: dict, b: dict, i: int, seed: int, mock: bool = MOCK) -
             r = await _json_call(
                 SIM_MODEL, SIM_SYSTEM,
                 f"{_twin_card('A', a)}\n{_twin_card('B', b)}\n\nUniverse #{i + 1}. Setting: they are {setting}. "
-                f"{opener} A possible spark: \"{spark}\".",
+                f"{a['name']} is {mood_a}; {b['name']} is {mood_b}. {pressure} {opener} "
+                f"A possible spark: \"{spark}\".",
                 SIM_SCHEMA, max_tokens=1500, effort="low",
             )
         except Exception as e:  # keep the run going; report the failure
             return {"i": i, "error": str(e)[:200], "cost": meter["usd"]}
+    if "riffing" in r:
+        c10 = lambda k: max(0, min(10, int(r[k])))
+        chem = (c10("riffing") + c10("curiosity") + c10("warmth") + c10("momentum")) / 40
+        quality = (c10("respect") + c10("sharpening")) / 20
+        r["chemistry"] = round(100 * chem)
+        # productive disagreement needs both real disagreement and good faith
+        r["sparring"] = round(100 * (c10("disagreement") / 10) ** 0.8 * quality ** 0.7)
     lines = r["lines"][:10]
     bi = r["best_line_index"] if 0 <= r["best_line_index"] < len(lines) else 0
     best = lines[bi] if lines else {"speaker": "A", "text": ""}
@@ -282,8 +313,10 @@ async def simulate_one(a: dict, b: dict, i: int, seed: int, mock: bool = MOCK) -
         "cost": round(meter["usd"], 6),
         "setting": setting,
         "topic": r["topic"],
-        "chemistry": max(0, min(100, int(r["chemistry"]))),
-        "sparring": max(0, min(100, int(r["sparring"]))),
+        "chemistry": r["chemistry"],
+        "sparring": r["sparring"],
+        "swapped": bool(r.get("swapped_numbers")),
+        "moods": [mood_a, mood_b],
         "verdict": r["verdict"],
         "best": {"speaker": a["name"] if best["speaker"] == "A" else b["name"], "text": best["text"]},
         "lines": [{"speaker": a["name"] if l["speaker"] == "A" else b["name"], "text": l["text"]} for l in lines],
@@ -303,11 +336,12 @@ REPORT_SCHEMA = {
         "headline": {"type": "string"},
         "reason_to_meet": {"type": "string"},
         "what_theyll_argue_about": {"type": "string"},
+        "what_not_to_talk_about": {"type": "string"},
         "opener": {"type": "string"},
         "opener_from": {"type": "string"},
         "quoted_universe": {"type": "integer"},
     },
-    "required": ["headline", "reason_to_meet", "what_theyll_argue_about", "opener", "opener_from", "quoted_universe"],
+    "required": ["headline", "reason_to_meet", "what_theyll_argue_about", "what_not_to_talk_about", "opener", "opener_from", "quoted_universe"],
     "additionalProperties": False,
 }
 
@@ -325,37 +359,50 @@ async def final_report(a: dict, b: dict, results: list, mock: bool = MOCK) -> di
         if quadrant(r) == "click_spar":
             topics[r["topic"]] = topics.get(r["topic"], 0) + 1
     top_topics = sorted(topics.items(), key=lambda kv: -kv[1])[:6]
+    swapped = sum(1 for r in ok if r.get("swapped"))
+    clash = sorted([r for r in ok if quadrant(r) in ("clash", "boring")], key=lambda r: r["chemistry"])[:6]
+    extra = {"stats": stats, "n": len(ok), "top_topics": top_topics, "swapped": swapped}
     if mock or not top:
         best = top[0] if top else {"i": 0, "best": {"speaker": a["name"], "text": ""}}
         return {
             "headline": f"{a['name']} and {b['name']} clicked and sparred in {stats.get('click_spar', 0)}% of universes",
             "reason_to_meet": "You share a love of building things fast, and you disagree about whether hype helps or hurts. That argument gets better every time you have it.",
             "what_theyll_argue_about": "Whether hype funds substance or replaces it.",
+            "what_not_to_talk_about": f"Skip {clash[0]['topic'] if clash else 'work'} on the first coffee: it went cold in most universes.",
             "opener": f"In universe #{best['i'] + 1} you told me \"{best['best']['text']}\". I'm here to collect that coffee.",
             "opener_from": a["name"],
             "quoted_universe": best["i"],
-            "stats": stats, "n": len(ok), "top_topics": top_topics,
+            **extra,
         }
     moments = "\n".join(
         f"Universe #{r['i'] + 1} (chem {r['chemistry']}, spar {r['sparring']}, {r['setting']}, topic: {r['topic']}): "
         f"{r['best']['speaker']}: \"{r['best']['text']}\"" for r in top)
+    cold = "\n".join(f"Universe #{r['i'] + 1} (chem {r['chemistry']}, topic: {r['topic']}): {r['verdict']}" for r in clash)
+    items = (f"{a['name']} shared: {'; '.join(a.get('shared_items') or [])}\n"
+             f"{b['name']} shared: {'; '.join(b.get('shared_items') or [])}")
     rep = await _json_call(
         SMART_MODEL,
         "You are a sharp, warm matchmaker. You read the outcomes of many simulated first conversations "
         "between two people's AI twins and explain, specifically, why these two should meet in real life. "
-        "Avoid generic praise; cite concrete shared ground and the concrete thing they will disagree about.",
+        "Avoid generic praise; cite concrete shared ground and the concrete thing they will disagree about. "
+        "Refer to people by name or 'they'; never assume a gender.",
         f"{_twin_card('A', a)}\n{_twin_card('B', b)}\n\nAcross {len(ok)} simulated universes: "
         f"click & spar {stats.get('click_spar', 0)}%, easy friends {stats.get('easy', 0)}%, "
         f"clash {stats.get('clash', 0)}%, polite & boring {stats.get('boring', 0)}%.\n"
+        f"They swapped numbers or made plans in {swapped} of {len(ok)} universes.\n"
+        f"Things each person chose to share:\n{items}\n"
         f"Topics that produced the best sparring: {top_topics}\n\nBest moments:\n{moments}\n\n"
-        "Write: a punchy headline with the click & spar percentage; reason_to_meet (2-3 sentences, specific); "
-        "what_theyll_argue_about (one sentence); and an opener: the first message one of them should send the "
+        f"Universes that went cold:\n{cold or '(none)'}\n\n"
+        f"Write: a punchy headline that leads with 'swapped numbers in {swapped} of {len(ok)} universes'; "
+        "reason_to_meet (2-3 sentences, specific, quoting at least one real item from what EACH person shared, in "
+        "quotes); what_theyll_argue_about (one sentence); what_not_to_talk_about (one sentence, drawn from the "
+        "universes that went cold, naming the topic); and an opener: the first message one of them should send the "
         "other in real life, which quotes the best sparring moment above (say which universe) and could only be "
         "sent to this person. opener_from is the sender's name. quoted_universe is the universe index number.",
         REPORT_SCHEMA, max_tokens=4000, effort="medium",
     )
     rep["quoted_universe"] = int(rep["quoted_universe"]) - 1
-    rep.update(stats=stats, n=len(ok), top_topics=top_topics)
+    rep.update(extra)
     return rep
 
 
