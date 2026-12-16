@@ -219,6 +219,16 @@
   .twin .src { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 8px; }
   .twin .src span { font-size: 10.5px; background: #ffffff0d; border-radius: 999px; padding: 2px 7px; color: var(--text-secondary); }
 
+  /* constellation */
+  #constel .pl { stroke: var(--paper); stroke-linecap: round; transition: stroke-width .4s, opacity .4s; }
+  #constel .pl.top { stroke: var(--amber); opacity: 1 !important; filter: drop-shadow(0 0 6px #FFB23F); animation: toppulse 1.2s ease-out 1; }
+  @keyframes toppulse { 0% { stroke-width: 14; } }
+  #constel .node circle { fill: var(--ink); stroke: var(--paper); stroke-width: 1.5; }
+  #constel .node.top circle { stroke: var(--amber); fill: #FFB23F22; }
+  #constel .node text { font-family: var(--serif); font-size: 21px; fill: var(--paper); }
+  #constel .node.top text { fill: var(--amber); }
+  #poolPanel { grid-template-columns: 480px 1fr; }
+
   /* transcript drawer */
   #drawer { position: fixed; top: 0; right: 0; bottom: 0; width: 420px; background: var(--surface-1); border-left: 1px solid var(--line);
     transform: translateX(100%); transition: transform .25s; padding: 22px; overflow-y: auto; z-index: 10; }
@@ -357,7 +367,7 @@
   </section>
 
   <section id="poolPanel" class="card">
-    <div><h4>Screening every pair · % click &amp; spar</h4><div class="matrix" id="matrix"></div></div>
+    <div><h4>Screening every pair · line strength = click &amp; spar</h4><svg id="constel" viewBox="0 0 460 400" width="460" height="400"></svg><div class="matrix hidden" id="matrix"></div></div>
     <div><h4>Leaderboard · who should meet</h4><ol class="rank" id="rank"><li class="muted">Ranking appears when screening finishes.</li></ol>
       <div class="muted" id="poolNote"></div></div>
   </section>
@@ -480,7 +490,7 @@ function resetState(n) {
   ["hSwap", "hRun"].forEach(id => $(id).textContent = "0"); $("hCS").textContent = "–"; $("hCont").textContent = "–";
   $("hSwapPct").textContent = "waiting for results";
   $("trace").innerHTML = ""; $("plan").innerHTML = ""; svg.classList.remove("finale"); traceT0 = performance.now();
-  $("poolPanel").classList.remove("on"); $("matrix").innerHTML = ""; poolRanked = false;
+  $("poolPanel").classList.remove("on"); $("constel").innerHTML = ""; poolRanked = false;
 }
 
 let errors = 0, swappedCount = 0;
@@ -698,36 +708,55 @@ function addTrace(d) {
   if (d.step === "report" && /quotes/.test(d.msg)) lis.forEach(l => l.classList.add("done"));
 }
 let poolTwins = null, poolPairs = [], poolRanked = false;
+let pairStats = {};
 function renderMatrix(d) {
-  poolTwins = d.twins; poolPairs = d.pairs; poolRanked = false;
-  const N = d.twins.length, m = $("matrix");
-  m.style.gridTemplateColumns = `auto repeat(${N - 1}, 64px)`;
-  let h = `<div></div>` + d.twins.slice(0, N - 1).map(t => `<div class="h">${esc(t.name)}</div>`).join("");
-  for (let r = 1; r < N; r++) {
-    h += `<div class="h row">${esc(d.twins[r].name)}</div>`;
-    for (let c = 0; c < N - 1; c++) {
-      const pi = d.pairs.findIndex(([x, y]) => x === c && y === r);
-      h += pi >= 0 ? `<div class="c" id="pc${pi}" title="${esc(d.twins[c].name)} × ${esc(d.twins[r].name)}">·</div>` : `<div class="c empty"></div>`;
-    }
-  }
-  m.innerHTML = h; $("poolPanel").classList.add("on"); $("poolNote").textContent = "";
+  poolTwins = d.twins; poolPairs = d.pairs; poolRanked = false; pairStats = {};
+  const N = d.twins.length, cx = 230, cy = 200, R = 150, g = $("constel");
+  const pos = d.twins.map((_, i) => [cx + R * Math.cos(-Math.PI / 2 + 2 * Math.PI * i / N), cy + R * Math.sin(-Math.PI / 2 + 2 * Math.PI * i / N)]);
+  let h = d.pairs.map(([x, y], pi) => `<line class="pl" id="pl${pi}" x1="${pos[x][0]}" y1="${pos[x][1]}" x2="${pos[y][0]}" y2="${pos[y][1]}" stroke-width="1" opacity="0.08"/>`).join("");
+  h += d.twins.map((t, i) => {
+    const [x, y] = pos[i], right = x >= cx - 1, lx = x + (Math.abs(x - cx) < 5 ? 0 : right ? 14 : -14), ly = y + (Math.abs(x - cx) < 5 ? (y < cy ? -16 : 30) : 6);
+    return `<g class="node" id="nd${i}"><circle cx="${x}" cy="${y}" r="7"/><text x="${lx}" y="${ly}" text-anchor="${Math.abs(x - cx) < 5 ? "middle" : right ? "start" : "end"}">${esc(t.name)}</text></g>`;
+  }).join("");
+  g.innerHTML = h;
+  $("poolPanel").classList.add("on"); $("poolNote").textContent = "";
   $("poolPanel").scrollIntoView({ behavior: "smooth", block: "start" });
-  $("rank").innerHTML = `<li class="muted">Screening ${d.pairs.length} pairs × ${d.k} universes…</li>`;
+  $("rank").innerHTML = "";
 }
 function updatePair(d) {
-  const c = $("pc" + d.pair); if (!c) return;
-  const v = d.stats.click_spar; c.textContent = v + "%";
-  c.style.background = `color-mix(in oklab, var(--q-click) ${Math.round(15 + v * 0.85)}%, var(--surface-2))`;
+  pairStats[d.pair] = d.stats;
+  const l = $("pl" + d.pair); if (l) { const v = d.stats.click_spar; l.setAttribute("stroke-width", (1 + v / 9).toFixed(1)); l.setAttribute("opacity", (0.12 + 0.8 * v / 100).toFixed(2)); }
+  renderLiveRank();
+}
+let rankPending = false;
+function renderLiveRank(final) {
+  if (rankPending && !final) return;
+  rankPending = true;
+  requestAnimationFrame(() => {
+    rankPending = false;
+    const ul = $("rank"), before = {};
+    ul.querySelectorAll("li.row").forEach(li => before[li.dataset.pair] = li.getBoundingClientRect().top);
+    const rows = Object.entries(pairStats).map(([pi, st]) => ({ pi: +pi, ...st })).sort((a, b) => b.score - a.score).slice(0, 6);
+    const nm = i => esc(poolTwins[i].name);
+    ul.innerHTML = rows.map((r, i) => { const [a, b] = poolPairs[r.pi]; return `<li class="row ${i === 0 ? "first" : ""}" data-pair="${r.pi}"><span class="pos">${i + 1}</span>
+      <span><span class="pill">${nm(a)}</span><span class="x">×</span><span class="pill">${nm(b)}</span>${i === 0 && poolRanked ? '<span class="tagfull">FULL RUN →</span>' : ""}</span>
+      <span class="rb"><i style="width:${r.click_spar}%"></i></span><span class="pv">${r.click_spar}%</span></li>`; }).join("");
+    ul.querySelectorAll("li.row").forEach(li => {   // FLIP
+      const old = before[li.dataset.pair]; if (old === undefined) return;
+      const dy = old - li.getBoundingClientRect().top; if (!dy) return;
+      li.animate([{ transform: `translateY(${dy}px)` }, { transform: "none" }], { duration: 300, easing: "ease-out" });
+    });
+  });
 }
 function renderRank(d) {
   poolRanked = true;
-  const nm = i => esc(poolTwins[i].name);
-  $("rank").innerHTML = d.ranking.slice(0, 5).map((r, i) => `<li class="row ${i === 0 ? "first" : ""}"><span class="pos">${i + 1}</span>
-    <span><span class="pill">${nm(r.a)}</span><span class="x">×</span><span class="pill">${nm(r.b)}</span>${i === 0 ? '<span class="tagfull">FULL RUN →</span>' : ""}</span>
-    <span class="rb"><i style="width:${r.click_spar}%"></i></span><span class="pv">${r.click_spar}%</span></li>`).join("");
-  const top = $("pc" + d.ranking[0].pair); if (top) top.classList.add("top");
-  setTimeout(() => $("stage").scrollIntoView({ behavior: "smooth", block: "start" }), 1500);
-  $("poolNote").textContent = `Screened with ${d.ranking[0].n} universes per pair. The top pair now gets the full run below.`;
+  d.ranking.forEach(r => pairStats[r.pair] = r);
+  renderLiveRank(true);
+  const top = d.ranking[0], l = $("pl" + top.pair);
+  if (l) { l.classList.add("top"); l.parentNode.insertBefore(l, l.parentNode.querySelector(".node")); }
+  [top.a, top.b].forEach(i => $("nd" + i)?.classList.add("top"));
+  setTimeout(() => $("stage").scrollIntoView({ behavior: "smooth", block: "start" }), 2200);
+  $("poolNote").textContent = `Screened with ${top.n} universes per pair. The top pair now gets the full run.`;
 }
 function handle(ev, data, animate = true) {
   if (ev === "mode") { setBadge(data.live, data.reason); if (!data.pool) $("poolPanel").classList.remove("on"); }
