@@ -9,13 +9,22 @@ Two people. Their AI twins meet in **1,000 parallel universes** at once on Modal
 | **low chemistry** | Polite & boring | Just clash |
 
 At the end, Claude reads the best moments and writes **the reason you two should meet** and **an opener that quotes
-the best sparring moment** from one of the universes, so it could only be sent to that person.
+the best sparring moment** from one of the universes, so it could only be sent to that person. One tap sends it on
+**WhatsApp**, where 1soul picks up the introduction.
+
+**Who should meet?** Pool mode takes 3 to 6 people, screens every pair cheaply (10 universes each, all in parallel on
+Modal), ranks the pairs and sends the most promising one to the full 1,000-universe run.
+
+**Choose what to share.** Each person decides what their twin is built from: a few lines, a GitHub username, pasted
+Spotify top artists, pasted Kindle highlights. Nothing else is read.
+
+**Agent trace.** A live panel shows the agent's plan, what was sent to Modal, how many containers ran it, and what came back.
 
 Built solo at the AI Agents Lab Pre-Christmas Hack at Imperial (Track 01: Modal, Track 03: 1soul Matchmaker).
 
 ## How it works
 
-1. **Twins.** Each person shares a name, a few lines and optionally a GitHub username. Claude Opus 5.5 builds a twin:
+1. **Twins.** Each person shares a name, a few lines and optionally a GitHub username, Spotify top artists or Kindle highlights. Claude Opus 5.5 builds a twin:
    voice, interests, strong opinions, quirks (public GitHub bio and repos are pulled in when given).
 2. **Fan-out on Modal.** `simulate.starmap.aio(..., order_outputs=False)` launches N universes (default 1,000) across
    up to 50 Modal containers with 20 concurrent inputs each. Every universe gets a different setting (stuck in a lift,

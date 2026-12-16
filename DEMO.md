@@ -1,26 +1,32 @@
 # 2-minute demo script
 
-**Before recording:** do one real 1,000-universe run with you + a friend (or you + a well-known GitHub user) so
-"Replay last run" has a great run saved. Record at 1440px wide, browser zoom 90-100%.
+**Before recording**
+- Do one real pool run (you + 3-5 people from the room, with names, a line each, and a GitHub or Spotify for a couple)
+  so "Replay last run" has a great run saved. Check the badge says **LIVE · CLAUDE**, not FAKE DATA.
+- Record at 1440px wide, browser zoom 80-90% so the matrix, chart and trace fit.
 
-**0:00-0:15 · Hook** (app open, inputs filled)
-"Would you get on with someone? One coffee is a sample size of one. So I made our AI twins meet a thousand times."
+**0:00-0:12 · Hook**
+"One coffee is a sample size of one. So I made our AI twins meet a thousand times, on Modal, before we ever meet."
 
-**0:15-0:30 · Inputs**
-Show both cards: a name, a GitHub username, two lines each. "Claude builds a twin of each of us from what we chose to
-share: our public GitHub, how we talk, the hills we'd die on."
+**0:12-0:30 · Choose what to share** (pool tab open, cards filled)
+"Everyone decides what their twin is built from: a couple of lines, their GitHub, their Spotify top artists, their
+Kindle highlights. Nothing else." Click a "+ Spotify" chip to show it.
 
-**0:30-1:05 · The fan-out** (press Run 1,000 universes, or Replay)
-"Modal now fans out 1,000 universes in parallel across 50 containers. In each one our twins meet somewhere different:
-stuck in a lift, at a 3am hackathon, on a delayed train. Claude judges every conversation on two axes: chemistry, and
-whether we disagree *well*." Let the chart fill. Point at the top-right: "Click and spar is the best kind of pair. Not
-people who agree, people who argue and enjoy it." Hover a dot, click it to open the full transcript.
+**0:30-0:50 · Who should meet?** (press Run)
+"Six people is fifteen possible pairs. The agent screens every pair cheaply first, ten universes each, all in parallel
+on Modal." The matrix fills. "These two click and spar most often, so they get the full run."
 
-**1:05-1:40 · The match**
-Scroll to the report. Read the headline percentage. Read the reason to meet. "And this is the opener. It quotes the
-best moment of disagreement from universe #N, so it could only ever be sent to this one person." Click "Read the quoted
-universe".
+**0:50-1:20 · 1,000 universes**
+The chart fills live. "Now 1,000 universes for the top pair across dozens of Modal containers. Stuck in a lift, a 3am
+hackathon, a delayed train. Claude judges each one on chemistry, and on whether they disagree *well*. Top right is the
+best kind of pair: people who argue and enjoy it." Point at the agent trace: "Here's the agent's plan, and Modal
+reporting back: containers, universes, seconds." Hover a dot, click it to show a transcript.
 
-**1:40-2:00 · Close**
-"1,000 conversations, about 50 cents, under two minutes on Modal. Track 1 for the fan-out, Track 3 because it finds
-the reason two people should meet and writes the first message only they'd get."
+**1:20-1:45 · The match**
+Read the headline percentage and the reason to meet. "And the opener quotes their best moment of disagreement from one
+specific universe, so it could only ever be sent to this one person." Click **Send on WhatsApp**: "...and it hands off
+to 1soul on WhatsApp."
+
+**1:45-2:00 · Close**
+"A thousand conversations for about fifty cents, in under a minute on Modal. Track 1 for the fan-out, Track 3 because
+it finds the reason two people should meet and writes the first message only they'd get."
