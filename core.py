@@ -112,8 +112,9 @@ TWIN_SCHEMA = {
         "strong_opinions": {"type": "array", "items": {"type": "string"}},
         "quirks": {"type": "array", "items": {"type": "string"}},
         "shared_items": {"type": "array", "items": {"type": "string"}},
+        "archetype": {"type": "string", "enum": ["Dreamer", "Theorist", "Spark", "Caretaker", "Strategist"]},
     },
-    "required": ["name", "one_liner", "voice", "interests", "strong_opinions", "quirks", "shared_items"],
+    "required": ["name", "one_liner", "voice", "interests", "strong_opinions", "quirks", "shared_items", "archetype"],
     "additionalProperties": False,
 }
 
@@ -150,6 +151,7 @@ async def build_twin(person: dict, mock: bool = MOCK) -> dict:
             "interests": h.sample(MOCK_INTERESTS, 4),
             "strong_opinions": h.sample(MOCK_OPINIONS, 3),
             "quirks": ["answers questions with questions"],
+            "archetype": h.choice(["Dreamer", "Theorist", "Spark", "Caretaker", "Strategist"]),
             "shared_items": [x.strip() for x in (spotify or about or "").split(",") if x.strip()][:4] or h.sample(MOCK_INTERESTS, 2),
             "sources": sources,
         }
@@ -166,7 +168,8 @@ async def build_twin(person: dict, mock: bool = MOCK) -> dict:
         f"Name: {name}\n\n" + "\n\n".join(x for x in shared if x) + "\n\n"
         "Return the twin: a one-line summary, how they talk (voice), 4-6 interests, "
         "4-6 strong opinions they'd defend, 1-3 conversational quirks, and shared_items: 3-6 specific items "
-        "copied verbatim from what they shared (a repo name, an artist, a book highlight, a phrase they wrote).",
+        "copied verbatim from what they shared (a repo name, an artist, a book highlight, a phrase they wrote), "
+        "and the archetype that fits them best (Dreamer, Theorist, Spark, Caretaker or Strategist).",
         TWIN_SCHEMA, max_tokens=4000, effort="low",
     )
     twin["name"] = name
