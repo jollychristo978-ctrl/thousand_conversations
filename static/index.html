@@ -493,7 +493,9 @@ function tickClock() {
 }
 function setStatus(t, live) { $("statusText").textContent = t; $("status").classList.toggle("live", !!live); }
 
+let isMock = false;
 function setBadge(live, reason) {
+  isMock = !live;
   const b = $("badge"); b.style.display = "";
   b.className = "badge " + (live ? "live" : "mock");
   b.textContent = live ? "LIVE · CLAUDE" : "FAKE DATA";
@@ -505,7 +507,7 @@ const STEP_IDX = { twin: 0, modal: 1, judge: 2, report: 3 };
 function addTrace(d) {
   const t = traceT0 ? ((performance.now() - traceT0) / 1000).toFixed(1) : "0.0";
   const row = document.createElement("div");
-  row.innerHTML = `<span class="ts">${t.padStart(5, " ")}s</span><span class="tag ${d.step}">${d.step.toUpperCase()}</span>${esc(d.msg)}`;
+  row.innerHTML = `<span class="ts">${t.padStart(5, " ")}s</span><span class="tag ${d.step}">${d.step.toUpperCase()}</span>${esc(d.msg)}${isMock ? ' <span style="color:#f2b84a">(fake data)</span>' : ""}`;
   const box = $("trace"); box.appendChild(row); box.scrollTop = box.scrollHeight;
   const lis = $("plan").querySelectorAll("li"), pool = planSteps.length === 5;
   const idx = pool ? { twin: 0, modal: poolRanked ? 3 : 1, plan: 2, judge: 3, report: 4 }[d.step] : STEP_IDX[d.step];
