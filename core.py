@@ -12,11 +12,11 @@ import re
 import httpx
 
 SIM_MODEL = os.environ.get("SIM_MODEL", "claude-haiku-5-5")      # 1,000x, cheap
-SMART_MODEL = os.environ.get("SMART_MODEL", "claude-opus-5-5")   # twins + final report
+SMART_MODEL = os.environ.get("SMART_MODEL", "claude-sonnet-5-5")   # twins + final report
 MOCK = os.environ.get("MOCK") == "1"
 
 # $ per million tokens (input, output) for cost tracking / budget caps
-PRICES = {"claude-haiku-5-5": (0.10, 0.50), "claude-opus-5-5": (4.0, 20.0), "claude-sonnet-5-5": (2.0, 10.0)}
+PRICES = {"claude-haiku-5-5": (0.10, 0.50), "claude-sonnet-5-5": (4.0, 20.0), "claude-sonnet-5-5": (2.0, 10.0)}
 import contextvars
 
 _cost = contextvars.ContextVar("cost", default=None)  # per-task {"usd": float} accumulator

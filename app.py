@@ -11,7 +11,7 @@ image = (
     .pip_install("anthropic>=0.80", "fastapi[standard]", "httpx")
     .env({"MOCK": os.environ.get("MOCK", "0"),
           "SIM_MODEL": os.environ.get("SIM_MODEL", "claude-haiku-5-5"),
-          "SMART_MODEL": os.environ.get("SMART_MODEL", "claude-opus-5-5"),
+          "SMART_MODEL": os.environ.get("SMART_MODEL", "claude-sonnet-5-5"),
           "TOTAL_BUDGET_USD": os.environ.get("TOTAL_BUDGET_USD", "5"),
           "MAX_N": os.environ.get("MAX_N", "1000"),
           "PER_IP_RUNS_HOUR": os.environ.get("PER_IP_RUNS_HOUR", "6"),

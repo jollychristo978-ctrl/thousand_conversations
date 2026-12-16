@@ -24,7 +24,7 @@ Built solo at the AI Agents Lab Pre-Christmas Hack at Imperial (Track 01: Modal,
 
 ## How it works
 
-1. **Twins.** Each person shares a name, a few lines and optionally a GitHub username, Spotify top artists or Kindle highlights. Claude Opus 5.5 builds a twin:
+1. **Twins.** Each person shares a name, a few lines and optionally a GitHub username, Spotify top artists or Kindle highlights. Claude Sonnet 5.5 builds a twin:
    voice, interests, strong opinions, quirks (public GitHub bio and repos are pulled in when given).
 2. **Fan-out on Modal.** `simulate.starmap.aio(..., order_outputs=False)` launches N universes (default 1,000) across
    up to 50 Modal containers with 20 concurrent inputs each. Every universe gets a different setting (stuck in a lift,
@@ -33,10 +33,10 @@ Built solo at the AI Agents Lab Pre-Christmas Hack at Imperial (Track 01: Modal,
    then chemistry (0-100), sparring (0-100), the best line and a verdict.
 4. **Live stream.** Results stream back over server-sent events the moment each container finishes, so the chart
    fills in real time.
-5. **Matchmaker.** Claude Opus 5.5 reads the quadrant split, the topics that produced the best sparring and the top
+5. **Matchmaker.** Claude Sonnet 5.5 reads the quadrant split, the topics that produced the best sparring and the top
    moments, and writes the reason to meet plus the opener.
 
-Cost: a 1,000-universe run is roughly 1,000 short Haiku calls (about $0.50 at list prices) plus 3 Opus calls.
+Cost: a 1,000-universe run is roughly 1,000 short Haiku calls (about $0.50 at list prices) plus 3 Sonnet calls.
 
 ## Run it
 

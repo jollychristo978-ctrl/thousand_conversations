@@ -26,10 +26,10 @@ MAX_N = int(os.environ.get("MAX_N", "1000"))
 MAX_POOL = 6
 TOTAL_BUDGET = float(os.environ.get("TOTAL_BUDGET_USD", "5"))
 PER_IP_RUNS_HOUR = int(os.environ.get("PER_IP_RUNS_HOUR", "6"))
-# Conservative pre-run estimates: Haiku per universe, Opus per twin, plus the final report.
+# Conservative pre-run estimates: Haiku per universe, Sonnet per twin, plus the final report.
 EST_PER_UNIVERSE = float(os.environ.get("EST_PER_UNIVERSE_USD", "0.001"))
-EST_PER_TWIN = 0.06
-EST_REPORT = 0.08
+EST_PER_TWIN = 0.03
+EST_REPORT = 0.04
 FAN_DESC = os.environ.get("FAN_DESC", "local asyncio pool")
 
 
