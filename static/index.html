@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>1,000 Conversations</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    color-scheme: dark;
+    --bg: #0e0e10;
+    --surface-1: #17171a;
+    --surface-2: #1f1f23;
+    --line: #2a2a2f;
+    --grid: #26262b;
+    --text-primary: #efefef;
+    --text-secondary: #9c9c9c;
+    --text-dim: #6e6e74;
+    /* quadrant identity: dataviz dark steps, 3 hues + neutral */
+    --q-click: #e76624;   /* click & spar  (orange) */
+    --q-easy:  #338ced;   /* easy friends  (blue)   */
+    --q-clash: #00a888;   /* just clash    (aqua)   */
+    --q-boring:#5c5c63;   /* polite & boring (neutral) */
+    --radius: 14px;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--text-primary);
+    font-family: Inter, system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+  button, input, textarea { font: inherit; color: inherit; }
+  .wrap { max-width: 1400px; margin: 0 auto; padding: 22px 28px 40px; }
+
+  header { display: flex; align-items: baseline; gap: 18px; margin-bottom: 18px; }
+  h1 { font-size: 28px; font-weight: 800; letter-spacing: -0.02em; margin: 0; }
+  h1 .k { color: var(--q-click); font-variant-numeric: tabular-nums; }
+  header p { margin: 0; color: var(--text-secondary); font-size: 15px; }
+  header .powered { margin-left: auto; font-size: 12px; color: var(--text-dim); font-family: 'JetBrains Mono', monospace; }
+
+  /* setup */
+  #setup { display: grid; grid-template-columns: 1fr 1fr 280px; gap: 16px; margin-bottom: 18px; }
+  .card { background: var(--surface-1); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px; }
+  .person label { display: block; font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: var(--text-dim); margin: 8px 0 4px; }
+  .person input, .person textarea { width: 100%; background: var(--surface-2); border: 1px solid var(--line);
+    border-radius: 8px; padding: 9px 11px; outline: none; }
+  .person input:focus, .person textarea:focus { border-color: #4a4a52; }
+  .person textarea { height: 64px; resize: vertical; }
+  .person .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .person h3 { margin: 0; font-size: 13px; color: var(--text-secondary); font-weight: 600; }
+  .runbox { display: flex; flex-direction: column; gap: 12px; justify-content: space-between; }
+  .runbox .n { font-size: 13px; color: var(--text-secondary); }
+  .runbox .n b { color: var(--text-primary); font-size: 22px; font-variant-numeric: tabular-nums; }
+  input[type=range] { width: 100%; accent-color: var(--q-click); }
+  .btn { border: 0; border-radius: 10px; padding: 12px 14px; font-weight: 700; cursor: pointer; }
+  .btn.primary { background: var(--q-click); color: #fff; font-size: 16px; }
+  .btn.primary:disabled { opacity: .5; cursor: progress; }
+  .btn.ghost { background: var(--surface-2); color: var(--text-secondary); font-weight: 500; font-size: 13px; padding: 8px 10px; }
+  .btns { display: flex; gap: 8px; }
+  .btns .btn { flex: 1; }
+
+  /* stage */
+  #stage { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 16px; }
+  .chartcard { position: relative; padding: 14px 14px 8px; }
+  .charthead { display: flex; align-items: center; gap: 12px; margin: 0 4px 6px; }
+  .counter { font-size: 15px; color: var(--text-secondary); }
+  .counter b { font-size: 34px; color: var(--text-primary); font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+  .status { margin-left: auto; font-size: 13px; color: var(--text-secondary); font-family: 'JetBrains Mono', monospace; }
+  .status .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--q-click); margin-right: 6px; vertical-align: 1px; }
+  .status.live .dot { animation: pulse 1s infinite; }
+  @keyframes pulse { 50% { opacity: .25; } }
+  .progress { height: 3px; background: var(--surface-2); border-radius: 2px; margin: 0 4px 8px; overflow: hidden; }
+  .progress i { display: block; height: 100%; width: 0; background: var(--q-click); transition: width .2s; }
+  svg#chart { width: 100%; height: auto; display: block; }
+  .axis-label { fill: var(--text-secondary); font-size: 12px; font-weight: 500; }
+  .tick { fill: var(--text-dim); font-size: 11px; font-family: 'JetBrains Mono', monospace; }
+  .qlabel { font-size: 15px; font-weight: 700; fill: var(--text-primary); }
+  .qpct { font-size: 30px; font-weight: 800; font-variant-numeric: tabular-nums; fill: var(--text-primary); }
+  .qsub { font-size: 11.5px; fill: var(--text-secondary); }
+  circle.d { stroke: var(--surface-1); stroke-width: 1.5; cursor: pointer; transition: r .15s; }
+  circle.d.new { animation: pop .6s ease-out; }
+  @keyframes pop { 0% { r: 0; } 50% { r: 11; } 100% { } }
+  circle.ring { fill: none; stroke-width: 2; pointer-events: none; animation: ring .9s ease-out forwards; }
+  @keyframes ring { from { r: 4; opacity: .9; } to { r: 26; opacity: 0; } }
+  circle.d.hl { stroke: #fff; stroke-width: 2.5; }
+  .tip { position: absolute; pointer-events: none; background: #000d; border: 1px solid var(--line); border-radius: 10px;
+    padding: 10px 12px; font-size: 13px; max-width: 320px; display: none; z-index: 5; backdrop-filter: blur(6px); }
+  .tip .m { color: var(--text-secondary); font-size: 11.5px; margin-bottom: 4px; font-family: 'JetBrains Mono', monospace; }
+
+  /* side */
+  .side { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+  .tallies .t { display: grid; grid-template-columns: 12px 1fr auto; gap: 10px; align-items: center; margin: 9px 0; }
+  .tallies .sw { width: 12px; height: 12px; border-radius: 50%; }
+  .tallies .nm { font-size: 14px; font-weight: 600; }
+  .tallies .nm small { display: block; font-weight: 400; color: var(--text-secondary); font-size: 11.5px; }
+  .tallies .v { font-size: 20px; font-weight: 800; font-variant-numeric: tabular-nums; }
+  .bar { grid-column: 2 / 4; height: 4px; background: var(--surface-2); border-radius: 2px; overflow: hidden; margin-top: -4px; }
+  .bar i { display: block; height: 100%; width: 0; border-radius: 2px; transition: width .25s; }
+  h4 { margin: 0 0 8px; font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: var(--text-dim); font-weight: 600; }
+  .feed { flex: 1; min-height: 200px; overflow: hidden; position: relative; }
+  .feed .q { border-left: 3px solid var(--q-click); padding: 4px 0 4px 10px; margin: 0 0 12px; font-size: 13.5px; line-height: 1.4;
+    animation: slide .4s ease-out; cursor: pointer; }
+  .feed .q .m { color: var(--text-dim); font-size: 11px; font-family: 'JetBrains Mono', monospace; margin-bottom: 2px; }
+  .feed .q .who { color: var(--text-secondary); font-weight: 600; }
+  @keyframes slide { from { opacity: 0; transform: translateY(-8px); } }
+  .twins { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .twin { background: var(--surface-2); border-radius: 10px; padding: 10px; font-size: 12px; color: var(--text-secondary); }
+  .twin b { display: block; color: var(--text-primary); font-size: 14px; margin-bottom: 2px; }
+
+  /* report */
+  #report { display: none; margin-top: 16px; grid-template-columns: 1.1fr 1fr; gap: 16px; }
+  #report.on { display: grid; animation: slide .6s ease-out; }
+  #report .headline { font-size: 26px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.2; margin: 0 0 12px; }
+  #report .headline em { font-style: normal; color: var(--q-click); }
+  #report p { color: #d6d6d6; line-height: 1.55; margin: 0 0 10px; font-size: 15px; }
+  #report .lbl { font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: var(--text-dim); margin: 14px 0 4px; }
+  .bubble { background: var(--q-click); color: #fff; border-radius: 18px 18px 18px 4px; padding: 14px 16px; font-size: 16px; line-height: 1.45; font-weight: 500; }
+  .bubble-from { font-size: 12px; color: var(--text-secondary); margin: 6px 0 0 4px; }
+  .opener-actions { display: flex; gap: 8px; margin-top: 12px; }
+
+  /* transcript drawer */
+  #drawer { position: fixed; top: 0; right: 0; bottom: 0; width: 420px; background: var(--surface-1); border-left: 1px solid var(--line);
+    transform: translateX(100%); transition: transform .25s; padding: 22px; overflow-y: auto; z-index: 10; }
+  #drawer.on { transform: none; }
+  #drawer .close { position: absolute; top: 14px; right: 14px; }
+  .msg { margin: 10px 0; max-width: 85%; padding: 9px 12px; border-radius: 14px; font-size: 14px; line-height: 1.4; background: var(--surface-2); }
+  .msg.b { margin-left: auto; background: #2b2b31; }
+  .msg.best { outline: 2px solid var(--q-click); }
+  .msg .who { display: block; font-size: 11px; color: var(--text-secondary); margin-bottom: 2px; }
+  .scores { display: flex; gap: 14px; font-family: 'JetBrains Mono', monospace; font-size: 12px; color: var(--text-secondary); margin: 6px 0 12px; }
+
+  table.tv { width: 100%; border-collapse: collapse; font-size: 12px; }
+  table.tv td, table.tv th { text-align: left; padding: 4px 6px; border-bottom: 1px solid var(--line); }
+  #tableview { display: none; max-height: 360px; overflow: auto; margin-top: 10px; }
+  .muted { color: var(--text-dim); font-size: 12px; }
+  .err { color: #eb6263; font-size: 13px; }
+  @media (max-width: 1100px) { #setup, #stage, #report.on { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1><span class="k" id="brandN">1,000</span> Conversations</h1>
+    <p>Two people. Their AI twins meet in a thousand parallel universes. We count how often they click, and how well they argue.</p>
+    <div class="powered">Modal × Claude</div>
+  </header>
+
+  <section id="setup">
+    <div class="card person" data-k="a">
+      <h3>Person A</h3>
+      <div class="row">
+        <div><label>Name</label><input name="name" placeholder="Ada"></div>
+        <div><label>GitHub (optional)</label><input name="github" placeholder="username"></div>
+      </div>
+      <label>A few lines about you</label>
+      <textarea name="about" placeholder="What you build, what you love, a hill you'd die on..."></textarea>
+    </div>
+    <div class="card person" data-k="b">
+      <h3>Person B</h3>
+      <div class="row">
+        <div><label>Name</label><input name="name" placeholder="Grace"></div>
+        <div><label>GitHub (optional)</label><input name="github" placeholder="username"></div>
+      </div>
+      <label>A few lines about you</label>
+      <textarea name="about" placeholder="What you build, what you love, a hill you'd die on..."></textarea>
+    </div>
+    <div class="card runbox">
+      <div class="n">Universes to simulate<br><b id="nval">1,000</b></div>
+      <input type="range" id="n" min="10" max="1000" step="10" value="1000">
+      <button class="btn primary" id="run">Run 1,000 universes</button>
+      <div class="btns">
+        <button class="btn ghost" id="replay" title="Replay the last finished run">Replay last run</button>
+        <button class="btn ghost" id="tableBtn">Table view</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="stage">
+    <div class="card chartcard">
+      <div class="charthead">
+        <div class="counter"><b id="count">0</b> / <span id="total">1,000</span> universes</div>
+        <div class="status" id="status"><span class="dot"></span><span id="statusText">Ready</span></div>
+      </div>
+      <div class="progress"><i id="prog"></i></div>
+      <svg id="chart" viewBox="0 0 900 640" role="img" aria-label="Scatter of simulated conversations: chemistry on x, productive disagreement on y"></svg>
+      <div class="tip" id="tip"></div>
+      <div id="tableview"></div>
+    </div>
+    <div class="side">
+      <div class="card tallies" id="tallies"></div>
+      <div class="card feed"><h4>Best sparring moments, live</h4><div id="feed"><div class="muted">Moments of good disagreement will stream in here.</div></div></div>
+      <div class="card"><h4>The twins</h4><div class="twins" id="twins"><div class="muted">Built from what each person shares.</div><div></div></div></div>
+    </div>
+  </section>
+
+  <section id="report">
+    <div class="card">
+      <div class="headline" id="rHead"></div>
+      <div class="lbl">Why you should meet</div>
+      <p id="rWhy"></p>
+      <div class="lbl">What you'll argue about</div>
+      <p id="rArgue"></p>
+    </div>
+    <div class="card">
+      <div class="lbl" style="margin-top:0">The opener</div>
+      <div class="bubble" id="rOpener"></div>
+      <div class="bubble-from" id="rFrom"></div>
+      <div class="opener-actions">
+        <button class="btn ghost" id="copyOpener">Copy opener</button>
+        <button class="btn ghost" id="openQuoted">Read the quoted universe</button>
+      </div>
+    </div>
+  </section>
+</div>
+
+<aside id="drawer"><button class="btn ghost close" id="closeDrawer">Close</button><div id="drawerBody"></div></aside>
+
+<script>
+const Q = {
+  click_spar: { name: "Click & spar", sub: "Chemistry and good arguments. The best kind.", color: "var(--q-click)" },
+  easy:       { name: "Easy friends", sub: "Get on great, agree on everything.", color: "var(--q-easy)" },
+  clash:      { name: "Just clash", sub: "Disagree, but it doesn't spark.", color: "var(--q-clash)" },
+  boring:     { name: "Polite & boring", sub: "Nice weather we're having.", color: "var(--q-boring)" },
+};
+const ORDER = ["click_spar", "easy", "clash", "boring"];
+const quad = r => (r.chemistry >= 50 ? (r.sparring >= 50 ? "click_spar" : "easy") : (r.sparring >= 50 ? "clash" : "boring"));
+const fmt = n => n.toLocaleString("en-GB");
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+// ---------------- chart geometry
+const W = 900, H = 640, M = { l: 56, r: 18, t: 18, b: 48 };
+const PW = W - M.l - M.r, PH = H - M.t - M.b;
+const sx = v => M.l + (v / 100) * PW, sy = v => M.t + (1 - v / 100) * PH;
+const svgNS = "http://www.w3.org/2000/svg";
+const el = (tag, attrs = {}, parent) => { const e = document.createElementNS(svgNS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); parent && parent.appendChild(e); return e; };
+const svg = $("chart");
+let dotsG, qText = {};
+
+function drawFrame() {
+  svg.innerHTML = "";
+  // quadrant tints
+  const tint = [["click_spar", 50, 100, 50, 100], ["easy", 50, 100, 0, 50], ["clash", 0, 50, 50, 100], ["boring", 0, 50, 0, 50]];
+  for (const [k, x0, x1, y0, y1] of tint)
+    el("rect", { x: sx(x0), y: sy(y1), width: sx(x1) - sx(x0), height: sy(y0) - sy(y1), fill: Q[k].color, opacity: k === "click_spar" ? 0.07 : 0.035 }, svg);
+  // grid
+  for (let v = 0; v <= 100; v += 25) {
+    el("line", { x1: sx(v), x2: sx(v), y1: M.t, y2: M.t + PH, stroke: "var(--grid)", "stroke-width": v === 50 ? 1.5 : 1, "stroke-dasharray": v === 50 ? "" : "2 4" }, svg);
+    el("line", { y1: sy(v), y2: sy(v), x1: M.l, x2: M.l + PW, stroke: "var(--grid)", "stroke-width": v === 50 ? 1.5 : 1, "stroke-dasharray": v === 50 ? "" : "2 4" }, svg);
+    el("text", { x: sx(v), y: M.t + PH + 18, "text-anchor": "middle", class: "tick" }, svg).textContent = v;
+    el("text", { x: M.l - 10, y: sy(v) + 4, "text-anchor": "end", class: "tick" }, svg).textContent = v;
+  }
+  el("text", { x: M.l + PW / 2, y: H - 8, "text-anchor": "middle", class: "axis-label" }, svg).textContent = "Chemistry →";
+  const yl = el("text", { x: 16, y: M.t + PH / 2, "text-anchor": "middle", class: "axis-label", transform: `rotate(-90 16 ${M.t + PH / 2})` }, svg);
+  yl.textContent = "Productive disagreement →";
+  // quadrant labels (direct labels; identity never colour-alone)
+  const pos = { click_spar: [sx(97), sy(97), "end"], easy: [sx(97), sy(14), "end"], clash: [sx(3), sy(97), "start"], boring: [sx(3), sy(14), "start"] };
+  dotsG = el("g", {}, svg);
+  const labelsG = el("g", { "pointer-events": "none" }, svg);
+  for (const k of ORDER) {
+    const [x, y, a] = pos[k];
+    const t = el("text", { x, y: y + 16, "text-anchor": a, class: "qlabel" }, labelsG); t.textContent = Q[k].name;
+    const p = el("text", { x, y: y + 48, "text-anchor": a, class: "qpct", fill: Q[k].color }, labelsG); p.textContent = "–";
+    p.setAttribute("style", `fill:${Q[k].color}`);
+    qText[k] = p;
+  }
+}
+
+// ---------------- state
+let results = [], counts = {}, N = 1000, twins = null, report = null, running = false, lastRun = null;
+const jit = i => (((i * 9301 + 49297) % 233280) / 233280 - 0.5) * 1.8;
+
+function resetState(n) {
+  results = []; counts = { click_spar: 0, easy: 0, clash: 0, boring: 0 }; N = n; report = null;
+  drawFrame(); renderTallies(); $("count").textContent = "0"; $("total").textContent = fmt(n);
+  $("prog").style.width = "0"; $("feed").innerHTML = ""; $("report").classList.remove("on");
+  $("tableview").innerHTML = "";
+}
+
+function addResult(r, animate = true) {
+  if (r.error) return;
+  results.push(r);
+  const k = quad(r); counts[k]++;
+  const x = sx(Math.max(0.5, Math.min(99.5, r.chemistry + jit(r.i)))), y = sy(Math.max(0.5, Math.min(99.5, r.sparring + jit(r.i + 7))));
+  const c = el("circle", { cx: x, cy: y, r: 4.5, fill: Q[k].color, class: "d" + (animate ? " new" : ""), "data-i": results.length - 1 }, dotsG);
+  if (animate && results.length % 3 === 0) {
+    const ring = el("circle", { cx: x, cy: y, r: 4, stroke: Q[k].color, class: "ring" }, dotsG);
+    setTimeout(() => ring.remove(), 900);
+  }
+  $("count").textContent = fmt(results.length);
+  $("prog").style.width = (100 * results.length / N) + "%";
+  if (animate) scheduleTallies();
+  if (k === "click_spar" && r.sparring >= 60 && r.chemistry >= 60) pushFeed(r);
+}
+
+let tallyPending = false;
+function scheduleTallies() { if (!tallyPending) { tallyPending = true; requestAnimationFrame(() => { tallyPending = false; renderTallies(); }); } }
+function renderTallies() {
+  const n = results.length || 1;
+  $("tallies").innerHTML = "<h4>Where the universes landed</h4>" + ORDER.map(k => {
+    const pct = results.length ? Math.round(100 * counts[k] / n) : 0;
+    if (qText[k]) qText[k].textContent = results.length ? pct + "%" : "–";
+    return `<div class="t"><span class="sw" style="background:${Q[k].color}"></span><span class="nm">${Q[k].name}<small>${Q[k].sub}</small></span><span class="v">${results.length ? pct + "%" : "–"}</span><div class="bar"><i style="width:${pct}%;background:${Q[k].color}"></i></div></div>`;
+  }).join("");
+}
+
+let feedCount = 0;
+function pushFeed(r) {
+  const feed = $("feed");
+  if (!feedCount) feed.innerHTML = "";
+  feedCount++;
+  const d = document.createElement("div"); d.className = "q";
+  d.innerHTML = `<div class="m">UNIVERSE #${r.i + 1} · chem ${r.chemistry} · spar ${r.sparring}</div><span class="who">${esc(r.best.speaker)}:</span> “${esc(r.best.text)}”`;
+  d.onclick = () => openUniverse(r);
+  feed.prepend(d);
+  while (feed.children.length > 4) feed.lastChild.remove();
+}
+
+function renderTwins(t) {
+  const card = x => `<div class="twin"><b>${esc(x.name)}</b>${esc(x.one_liner)}<br><br><span style="color:var(--text-dim)">Will argue:</span> ${esc((x.strong_opinions || [])[0] || "")}</div>`;
+  $("twins").innerHTML = card(t.a) + card(t.b);
+}
+
+function renderReport(rep) {
+  if (rep.error) { $("rHead").innerHTML = `<span class="err">Report failed: ${esc(rep.error)}</span>`; $("report").classList.add("on"); return; }
+  const pct = rep.stats?.click_spar ?? 0;
+  $("rHead").innerHTML = esc(rep.headline).replace(/(\d+%)/, "<em>$1</em>");
+  $("rWhy").textContent = rep.reason_to_meet;
+  $("rArgue").textContent = rep.what_theyll_argue_about;
+  $("rOpener").textContent = rep.opener;
+  $("rFrom").textContent = `From ${rep.opener_from}, quoting universe #${(rep.quoted_universe ?? 0) + 1}`;
+  $("report").classList.add("on");
+  // highlight quoted universe dot
+  const idx = results.findIndex(r => r.i === rep.quoted_universe);
+  if (idx >= 0) { const c = dotsG.querySelector(`[data-i="${idx}"]`); if (c) { c.classList.add("hl"); c.setAttribute("r", 9); dotsG.appendChild(c); } }
+  setTimeout(() => $("report").scrollIntoView({ behavior: "smooth", block: "start" }), 300);
+}
+
+// ---------------- hover + click (hit target larger than mark)
+const tip = $("tip");
+svg.addEventListener("mousemove", e => {
+  const pt = svg.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY;
+  const p = pt.matrixTransform(svg.getScreenCTM().inverse());
+  let best = null, bd = 14 * 14;
+  for (const c of dotsG.querySelectorAll("circle.d")) {
+    const dx = c.cx.baseVal.value - p.x, dy = c.cy.baseVal.value - p.y, d = dx * dx + dy * dy;
+    if (d < bd) { bd = d; best = c; }
+  }
+  if (!best) { tip.style.display = "none"; svg.style.cursor = ""; return; }
+  const r = results[+best.dataset.i];
+  svg.style.cursor = "pointer";
+  tip.innerHTML = `<div class="m">#${r.i + 1} · ${Q[quad(r)].name} · chem ${r.chemistry} · spar ${r.sparring}</div><div style="color:var(--text-secondary);font-size:12px;margin-bottom:4px">${esc(r.setting)}</div><b>${esc(r.best.speaker)}:</b> “${esc(r.best.text)}”`;
+  const box = svg.parentElement.getBoundingClientRect();
+  tip.style.display = "block";
+  tip.style.left = Math.min(e.clientX - box.left + 14, box.width - 330) + "px";
+  tip.style.top = (e.clientY - box.top + 14) + "px";
+  svg._hover = r;
+});
+svg.addEventListener("mouseleave", () => { tip.style.display = "none"; svg._hover = null; });
+svg.addEventListener("click", () => svg._hover && openUniverse(svg._hover));
+
+function openUniverse(r) {
+  const names = twins ? [twins.a.name, twins.b.name] : [];
+  $("drawerBody").innerHTML = `<h4>Universe #${r.i + 1}</h4><div style="font-size:18px;font-weight:700;margin-bottom:4px">${esc(r.verdict)}</div>
+    <div class="muted">${esc(r.setting)} · topic: ${esc(r.topic)}</div>
+    <div class="scores"><span style="color:${Q[quad(r)].color}">● ${Q[quad(r)].name}</span><span>chemistry ${r.chemistry}</span><span>sparring ${r.sparring}</span></div>
+    ${r.lines.map(l => `<div class="msg ${l.speaker === names[1] ? "b" : ""} ${l.text === r.best.text ? "best" : ""}"><span class="who">${esc(l.speaker)}</span>${esc(l.text)}</div>`).join("")}`;
+  $("drawer").classList.add("on");
+}
+$("closeDrawer").onclick = () => $("drawer").classList.remove("on");
+document.addEventListener("keydown", e => e.key === "Escape" && $("drawer").classList.remove("on"));
+
+// ---------------- table view (accessibility)
+$("tableBtn").onclick = () => {
+  const tv = $("tableview"); const on = tv.style.display !== "block";
+  tv.style.display = on ? "block" : "none"; svg.style.display = on ? "none" : "block";
+  $("tableBtn").textContent = on ? "Chart view" : "Table view";
+  if (on) tv.innerHTML = `<table class="tv"><tr><th>#</th><th>Quadrant</th><th>Chem</th><th>Spar</th><th>Setting</th><th>Best line</th></tr>${results.slice().sort((a, b) => a.i - b.i).map(r => `<tr><td>${r.i + 1}</td><td>${Q[quad(r)].name}</td><td>${r.chemistry}</td><td>${r.sparring}</td><td>${esc(r.setting)}</td><td>${esc(r.best.text)}</td></tr>`).join("")}</table>`;
+};
+
+// ---------------- controls
+const nInput = $("n");
+const syncN = () => { const v = +nInput.value; $("nval").textContent = fmt(v); $("run").textContent = `Run ${fmt(v)} universes`; $("brandN").textContent = fmt(v); };
+nInput.oninput = syncN;
+const params = new URLSearchParams(location.search);
+if (params.get("n")) nInput.value = params.get("n");
+syncN();
+
+function person(k) {
+  const box = document.querySelector(`.person[data-k="${k}"]`);
+  const o = {}; box.querySelectorAll("input,textarea").forEach(i => o[i.name] = i.value.trim());
+  o.name = o.name || (k === "a" ? "Ada" : "Grace"); return o;
+}
+// remember inputs between reloads
+document.querySelectorAll(".person input,.person textarea").forEach(i => {
+  const key = "tc:" + i.closest(".person").dataset.k + ":" + i.name;
+  i.value = localStorage.getItem(key) || ""; i.oninput = () => localStorage.setItem(key, i.value);
+});
+
+function setStatus(t, live) { $("statusText").textContent = t; $("status").classList.toggle("live", !!live); }
+
+function handle(ev, data, animate = true) {
+  if (ev === "status") setStatus(data.msg, true);
+  else if (ev === "twins") { twins = data; renderTwins(data); }
+  else if (ev === "result") addResult(data, animate);
+  else if (ev === "report") { report = data; renderReport(data); }
+  else if (ev === "done") setStatus(`Done · ${fmt(results.length)} universes`, false);
+}
+
+$("run").onclick = async () => {
+  if (running) return;
+  running = true; $("run").disabled = true; feedCount = 0;
+  const n = +nInput.value; resetState(n); setStatus("Connecting", true);
+  const log = [];
+  try {
+    const res = await fetch("/api/run", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ a: person("a"), b: person("b"), n }) });
+    const reader = res.body.getReader(); const dec = new TextDecoder(); let buf = "";
+    while (true) {
+      const { value, done } = await reader.read(); if (done) break;
+      buf += dec.decode(value, { stream: true });
+      let idx;
+      while ((idx = buf.indexOf("\n\n")) >= 0) {
+        const chunk = buf.slice(0, idx); buf = buf.slice(idx + 2);
+        const ev = (chunk.match(/^event: (.*)$/m) || [])[1], d = (chunk.match(/^data: (.*)$/m) || [])[1];
+        if (!ev) continue;
+        const data = JSON.parse(d); log.push([ev, data]); handle(ev, data);
+      }
+    }
+    lastRun = { n, log }; try { localStorage.setItem("tc:lastRun", JSON.stringify(lastRun)); } catch (e) {}
+  } catch (e) { setStatus("Error: " + e.message, false); }
+  running = false; $("run").disabled = false;
+};
+
+// Replay a finished run at "live" speed (safety net for demos)
+$("replay").onclick = async () => {
+  if (running) return;
+  const saved = lastRun || JSON.parse(localStorage.getItem("tc:lastRun") || "null") || await fetch("/static/sample.json").then(r => r.ok ? r.json() : null).catch(() => null);
+  if (!saved) { setStatus("No finished run to replay yet", false); return; }
+  running = true; feedCount = 0; resetState(saved.n); nInput.value = saved.n; syncN();
+  const results_ = saved.log.filter(([e]) => e === "result");
+  const pre = saved.log.filter(([e]) => e === "twins"), post = saved.log.filter(([e]) => e === "report");
+  setStatus("Building AI twins", true); await sleep(700);
+  pre.forEach(([e, d]) => handle(e, d));
+  setStatus(`Fanning out ${fmt(saved.n)} conversations`, true);
+  const dur = 9000, per = Math.max(1, Math.round(results_.length / (dur / 30)));
+  for (let k = 0; k < results_.length; k += per) { results_.slice(k, k + per).forEach(([e, d]) => handle(e, d)); await sleep(30); }
+  setStatus("Reading the best moments", true); await sleep(900);
+  post.forEach(([e, d]) => handle(e, d)); handle("done", {});
+  running = false;
+};
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+$("copyOpener").onclick = () => { navigator.clipboard.writeText($("rOpener").textContent); $("copyOpener").textContent = "Copied"; setTimeout(() => $("copyOpener").textContent = "Copy opener", 1200); };
+$("openQuoted").onclick = () => { const r = results.find(r => r.i === report?.quoted_universe); r && openUniverse(r); };
+
+resetState(+nInput.value);
+</script>
+</body>
+</html>

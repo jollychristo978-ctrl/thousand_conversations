@@ -1,0 +1,300 @@
+"""Core logic for 1,000 Conversations: twins, simulated chats, scoring, final report.
+
+Plain async Python so it runs both inside Modal (app.py) and locally (local.py).
+Set MOCK=1 to run the whole pipeline without an Anthropic key.
+"""
+import asyncio
+import json
+import os
+import random
+import re
+
+import httpx
+
+SIM_MODEL = os.environ.get("SIM_MODEL", "claude-haiku-5-5")      # 1,000x, cheap
+SMART_MODEL = os.environ.get("SMART_MODEL", "claude-opus-5-5")   # twins + final report
+MOCK = os.environ.get("MOCK") == "1"
+
+_client = None
+
+
+def client():
+    global _client
+    if _client is None:
+        import anthropic
+        _client = anthropic.AsyncAnthropic(max_retries=6)
+    return _client
+
+
+async def _json_call(model, system, user, schema, max_tokens=2000, effort="low"):
+    resp = await client().messages.create(
+        model=model,
+        max_tokens=max_tokens,
+        system=system,
+        messages=[{"role": "user", "content": user}],
+        output_config={
+            "effort": effort,
+            "format": {"type": "json_schema", "schema": schema},
+        },
+    )
+    if resp.stop_reason == "refusal":
+        raise RuntimeError("refused")
+    text = next(b.text for b in resp.content if b.type == "text")
+    return json.loads(text)
+
+
+# ---------------------------------------------------------------- twins
+
+async def fetch_github(username: str) -> str:
+    if not username:
+        return ""
+    username = username.strip().lstrip("@")
+    try:
+        async with httpx.AsyncClient(timeout=8, headers={"User-Agent": "thousand-conversations"}) as h:
+            u = (await h.get(f"https://api.github.com/users/{username}")).json()
+            repos = (await h.get(f"https://api.github.com/users/{username}/repos?sort=pushed&per_page=12")).json()
+        lines = [f"GitHub: {u.get('name') or username}. Bio: {u.get('bio') or '-'}. "
+                 f"Location: {u.get('location') or '-'}. Followers: {u.get('followers', 0)}."]
+        if isinstance(repos, list):
+            for r in repos[:12]:
+                if r.get("fork"):
+                    continue
+                lines.append(f"- repo {r['name']} ({r.get('language') or '?'}): {r.get('description') or ''}")
+        return "\n".join(lines)
+    except Exception:
+        return ""
+
+
+TWIN_SCHEMA = {
+    "type": "object",
+    "properties": {
+        "name": {"type": "string"},
+        "one_liner": {"type": "string"},
+        "voice": {"type": "string"},
+        "interests": {"type": "array", "items": {"type": "string"}},
+        "strong_opinions": {"type": "array", "items": {"type": "string"}},
+        "quirks": {"type": "array", "items": {"type": "string"}},
+    },
+    "required": ["name", "one_liner", "voice", "interests", "strong_opinions", "quirks"],
+    "additionalProperties": False,
+}
+
+
+async def build_twin(person: dict) -> dict:
+    name = (person.get("name") or "Someone").strip()
+    about = (person.get("about") or "").strip()
+    gh = await fetch_github(person.get("github") or "")
+    if MOCK:
+        await asyncio.sleep(0.6)
+        return {
+            "name": name,
+            "one_liner": about[:90] or f"{name}, builder of slightly-too-ambitious side projects",
+            "voice": "quick, dry, asks follow-up questions",
+            "interests": ["agents", "climbing", "espresso", "open source"],
+            "strong_opinions": ["tabs are fine actually", "most AI demos are vapourware",
+                                "London has the best hackathons"],
+            "quirks": ["answers questions with questions"],
+            "github": bool(gh),
+        }
+    twin = await _json_call(
+        SMART_MODEL,
+        "You build faithful, specific 'AI twins' of real people from what they chose to share. "
+        "Stay grounded in the evidence; infer plausible opinions from their work, but keep them "
+        "specific (name tools, places, ideas). Opinions should be ones a person might actually argue about.",
+        f"Name: {name}\nWhat they shared about themselves:\n{about or '(nothing)'}\n\n{gh}\n\n"
+        "Return the twin: a one-line summary, how they talk (voice), 4-6 interests, "
+        "4-6 strong opinions they'd defend, and 1-3 conversational quirks.",
+        TWIN_SCHEMA, max_tokens=4000, effort="low",
+    )
+    twin["name"] = name
+    twin["github"] = bool(gh)
+    return twin
+
+
+# ---------------------------------------------------------------- simulations
+
+SETTINGS = [
+    "stuck in a broken lift at Imperial for 20 minutes",
+    "sharing the last table at a busy coffee shop",
+    "paired up at 3am during a hackathon",
+    "sat next to each other on a delayed train to Edinburgh",
+    "queueing for the same food truck",
+    "both waiting out the rain under a bus shelter",
+    "seated together at a friend's wedding",
+    "on the same five-a-side team, post-match pint",
+    "both lost at a conference venue looking for the same room",
+    "neighbours on a 10-hour flight",
+    "volunteering at the same Christmas market stall",
+    "in the queue for a gig, an hour early",
+]
+OPENERS = [
+    "One of them has a strong reaction to something the other says early on.",
+    "They start with small talk that quickly turns into a real topic.",
+    "One of them asks a provocative question.",
+    "They discover a shared interest, then disagree about it.",
+    "One of them is having a bad day.",
+    "They get stuck on a hypothetical.",
+]
+
+SIM_SCHEMA = {
+    "type": "object",
+    "properties": {
+        "lines": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "properties": {"speaker": {"type": "string", "enum": ["A", "B"]}, "text": {"type": "string"}},
+                "required": ["speaker", "text"],
+                "additionalProperties": False,
+            },
+        },
+        "topic": {"type": "string"},
+        "chemistry": {"type": "integer"},
+        "sparring": {"type": "integer"},
+        "best_line_index": {"type": "integer"},
+        "verdict": {"type": "string"},
+    },
+    "required": ["lines", "topic", "chemistry", "sparring", "best_line_index", "verdict"],
+    "additionalProperties": False,
+}
+
+SIM_SYSTEM = (
+    "You simulate a short, realistic first conversation between two people's AI twins, then judge it "
+    "honestly. Write 6-8 short lines (max ~25 words each), alternating speakers A and B, in each twin's "
+    "voice. Let it go wherever it naturally goes: it may click, fizzle, argue or stay polite. Do not force "
+    "a happy ending.\n\nThen score it 0-100:\n"
+    "- chemistry: do they enjoy each other, riff, build on ideas, want to keep talking?\n"
+    "- sparring: productive disagreement. High only if they genuinely disagree AND it stays curious and "
+    "respectful, sharpening both. Pure agreement or hostile arguing both score low.\n"
+    "Use the full range; most conversations are mediocre. best_line_index: the single line that best "
+    "captures their dynamic (prefer a moment of good-natured disagreement). verdict: max 12 words."
+)
+
+
+def _twin_card(label, t):
+    return (f"{label}: {t['name']} - {t['one_liner']}. Voice: {t['voice']}. Interests: "
+            f"{', '.join(t['interests'])}. Opinions: {'; '.join(t['strong_opinions'])}. "
+            f"Quirks: {', '.join(t['quirks'])}.")
+
+
+def _mock_sim(a, b, i, rng):
+    base_c, base_s = 62, 55
+    c = max(0, min(100, int(rng.gauss(base_c, 18))))
+    s = max(0, min(100, int(rng.gauss(base_s, 22))))
+    topic = rng.choice(a["interests"] + b["interests"])
+    lines = [
+        {"speaker": "A", "text": f"Okay, controversial take: {topic} is massively overrated."},
+        {"speaker": "B", "text": "Overrated by who though? The people doing it or the people tweeting about it?"},
+        {"speaker": "A", "text": "Fine, the tweeters. But you have to admit the hype outruns the substance."},
+        {"speaker": "B", "text": "Hype is how the substance gets funded. That's not a bug."},
+        {"speaker": "A", "text": "That is the most London thing anyone has said to me today."},
+        {"speaker": "B", "text": "I'll take it. Buy me a coffee and I'll defend it properly."},
+    ]
+    return {"lines": lines, "topic": topic, "chemistry": c, "sparring": s,
+            "best_line_index": 3, "verdict": "Friendly friction over hype vs substance"}
+
+
+async def simulate_one(a: dict, b: dict, i: int, seed: int) -> dict:
+    rng = random.Random(seed * 100003 + i)
+    setting = rng.choice(SETTINGS)
+    opener = rng.choice(OPENERS)
+    spark = rng.choice(a["strong_opinions"] + b["strong_opinions"] + a["interests"] + b["interests"])
+    if MOCK:
+        await asyncio.sleep(rng.uniform(0.3, 2.5))
+        r = _mock_sim(a, b, i, rng)
+    else:
+        try:
+            r = await _json_call(
+                SIM_MODEL, SIM_SYSTEM,
+                f"{_twin_card('A', a)}\n{_twin_card('B', b)}\n\nUniverse #{i + 1}. Setting: they are {setting}. "
+                f"{opener} A possible spark: \"{spark}\".",
+                SIM_SCHEMA, max_tokens=1500, effort="low",
+            )
+        except Exception as e:  # keep the run going; report the failure
+            return {"i": i, "error": str(e)[:200]}
+    lines = r["lines"][:10]
+    bi = r["best_line_index"] if 0 <= r["best_line_index"] < len(lines) else 0
+    best = lines[bi] if lines else {"speaker": "A", "text": ""}
+    return {
+        "i": i,
+        "setting": setting,
+        "topic": r["topic"],
+        "chemistry": max(0, min(100, int(r["chemistry"]))),
+        "sparring": max(0, min(100, int(r["sparring"]))),
+        "verdict": r["verdict"],
+        "best": {"speaker": a["name"] if best["speaker"] == "A" else b["name"], "text": best["text"]},
+        "lines": [{"speaker": a["name"] if l["speaker"] == "A" else b["name"], "text": l["text"]} for l in lines],
+    }
+
+
+# ---------------------------------------------------------------- final report
+
+def quadrant(r):
+    hi_c, hi_s = r["chemistry"] >= 50, r["sparring"] >= 50
+    return {(True, True): "click_spar", (True, False): "easy", (False, True): "clash", (False, False): "boring"}[(hi_c, hi_s)]
+
+
+REPORT_SCHEMA = {
+    "type": "object",
+    "properties": {
+        "headline": {"type": "string"},
+        "reason_to_meet": {"type": "string"},
+        "what_theyll_argue_about": {"type": "string"},
+        "opener": {"type": "string"},
+        "opener_from": {"type": "string"},
+        "quoted_universe": {"type": "integer"},
+    },
+    "required": ["headline", "reason_to_meet", "what_theyll_argue_about", "opener", "opener_from", "quoted_universe"],
+    "additionalProperties": False,
+}
+
+
+async def final_report(a: dict, b: dict, results: list) -> dict:
+    ok = [r for r in results if "error" not in r]
+    n = len(ok) or 1
+    counts = {}
+    for r in ok:
+        counts[quadrant(r)] = counts.get(quadrant(r), 0) + 1
+    stats = {k: round(100 * v / n) for k, v in counts.items()}
+    top = sorted(ok, key=lambda r: r["chemistry"] + 1.3 * r["sparring"], reverse=True)[:8]
+    topics = {}
+    for r in ok:
+        if quadrant(r) == "click_spar":
+            topics[r["topic"]] = topics.get(r["topic"], 0) + 1
+    top_topics = sorted(topics.items(), key=lambda kv: -kv[1])[:6]
+    if MOCK or not top:
+        best = top[0] if top else {"i": 0, "best": {"speaker": a["name"], "text": ""}}
+        return {
+            "headline": f"{a['name']} and {b['name']} clicked and sparred in {stats.get('click_spar', 0)}% of universes",
+            "reason_to_meet": "You share a love of building things fast, and you disagree about whether hype helps or hurts. That argument gets better every time you have it.",
+            "what_theyll_argue_about": "Whether hype funds substance or replaces it.",
+            "opener": f"In universe #{best['i'] + 1} you told me \"{best['best']['text']}\". I'm here to collect that coffee.",
+            "opener_from": a["name"],
+            "quoted_universe": best["i"],
+            "stats": stats, "n": len(ok), "top_topics": top_topics,
+        }
+    moments = "\n".join(
+        f"Universe #{r['i'] + 1} (chem {r['chemistry']}, spar {r['sparring']}, {r['setting']}, topic: {r['topic']}): "
+        f"{r['best']['speaker']}: \"{r['best']['text']}\"" for r in top)
+    rep = await _json_call(
+        SMART_MODEL,
+        "You are a sharp, warm matchmaker. You read the outcomes of many simulated first conversations "
+        "between two people's AI twins and explain, specifically, why these two should meet in real life. "
+        "Avoid generic praise; cite concrete shared ground and the concrete thing they will disagree about.",
+        f"{_twin_card('A', a)}\n{_twin_card('B', b)}\n\nAcross {len(ok)} simulated universes: "
+        f"click & spar {stats.get('click_spar', 0)}%, easy friends {stats.get('easy', 0)}%, "
+        f"clash {stats.get('clash', 0)}%, polite & boring {stats.get('boring', 0)}%.\n"
+        f"Topics that produced the best sparring: {top_topics}\n\nBest moments:\n{moments}\n\n"
+        "Write: a punchy headline with the click & spar percentage; reason_to_meet (2-3 sentences, specific); "
+        "what_theyll_argue_about (one sentence); and an opener: the first message one of them should send the "
+        "other in real life, which quotes the best sparring moment above (say which universe) and could only be "
+        "sent to this person. opener_from is the sender's name. quoted_universe is the universe index number.",
+        REPORT_SCHEMA, max_tokens=4000, effort="medium",
+    )
+    rep["quoted_universe"] = int(rep["quoted_universe"]) - 1
+    rep.update(stats=stats, n=len(ok), top_topics=top_topics)
+    return rep
+
+
+def sse(event: str, data) -> str:
+    return f"event: {event}\ndata: {json.dumps(data)}\n\n"

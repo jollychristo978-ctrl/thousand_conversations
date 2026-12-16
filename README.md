@@ -1,0 +1,58 @@
+# 1,000 Conversations
+
+Two people. Their AI twins meet in **1,000 parallel universes** at once on Modal. Claude scores every conversation on
+**chemistry** and **productive disagreement**, and a live chart fills up as the universes finish:
+
+| | low disagreement | high disagreement |
+|---|---|---|
+| **high chemistry** | Easy friends | **Click & spar** (the best kind) |
+| **low chemistry** | Polite & boring | Just clash |
+
+At the end, Claude reads the best moments and writes **the reason you two should meet** and **an opener that quotes
+the best sparring moment** from one of the universes, so it could only be sent to that person.
+
+Built solo at the AI Agents Lab Pre-Christmas Hack at Imperial (Track 01: Modal, Track 03: 1soul Matchmaker).
+
+## How it works
+
+1. **Twins.** Each person shares a name, a few lines and optionally a GitHub username. Claude Opus 5.5 builds a twin:
+   voice, interests, strong opinions, quirks (public GitHub bio and repos are pulled in when given).
+2. **Fan-out on Modal.** `simulate.starmap.aio(..., order_outputs=False)` launches N universes (default 1,000) across
+   up to 50 Modal containers with 20 concurrent inputs each. Every universe gets a different setting (stuck in a lift,
+   a 3am hackathon, a delayed train...), a different opening dynamic and a different spark topic.
+3. **Simulate + judge.** Each universe is one Claude Haiku 5.5 call with structured output: a 6-8 line conversation,
+   then chemistry (0-100), sparring (0-100), the best line and a verdict.
+4. **Live stream.** Results stream back over server-sent events the moment each container finishes, so the chart
+   fills in real time.
+5. **Matchmaker.** Claude Opus 5.5 reads the quadrant split, the topics that produced the best sparring and the top
+   moments, and writes the reason to meet plus the opener.
+
+Cost: a 1,000-universe run is roughly 1,000 short Haiku calls (about $0.50 at list prices) plus 3 Opus calls.
+
+## Run it
+
+```bash
+pip install -r requirements.txt
+modal setup                                             # once
+modal secret create anthropic ANTHROPIC_API_KEY=sk-ant-...
+modal serve app.py                                      # dev URL with hot reload
+# or: modal deploy app.py
+```
+
+Open the printed `web` URL. Use the slider (or `?n=50`) for cheap test runs.
+
+Without any keys: `MOCK=1 uvicorn local:api --port 8000` runs the full UI on fake data
+(`MOCK=1 modal serve app.py` does the same on Modal).
+
+**Replay last run** replays the most recent finished run at demo speed (saved in the browser), which is a good safety net
+for live demos.
+
+Models can be swapped with `SIM_MODEL` / `SMART_MODEL` env vars at deploy time.
+
+## Files
+
+- `app.py`: Modal app (fan-out function + ASGI web endpoint)
+- `core.py`: twins, simulation prompt, scoring, final report
+- `server.py`: FastAPI routes and SSE stream
+- `local.py`: local runner without Modal
+- `static/index.html`: the live quadrant UI (vanilla JS + SVG)

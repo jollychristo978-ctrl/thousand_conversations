@@ -1,0 +1,47 @@
+"""Modal app: `modal serve app.py` (dev) or `modal deploy app.py`.
+
+Needs a Modal secret named "anthropic" containing ANTHROPIC_API_KEY.
+"""
+import os
+
+import modal
+
+image = (
+    modal.Image.debian_slim(python_version="3.12")
+    .pip_install("anthropic>=0.80", "fastapi[standard]", "httpx")
+    .env({"MOCK": os.environ.get("MOCK", "0"),
+          "SIM_MODEL": os.environ.get("SIM_MODEL", "claude-haiku-5-5"),
+          "SMART_MODEL": os.environ.get("SMART_MODEL", "claude-opus-5-5")})
+    .add_local_python_source("core", "server")
+    .add_local_dir("static", "/root/static")
+)
+app = modal.App("thousand-conversations")
+secrets = [modal.Secret.from_name("anthropic")]
+
+
+@app.function(image=image, secrets=secrets, max_containers=50, timeout=300, retries=0)
+@modal.concurrent(max_inputs=20)
+async def simulate(a: dict, b: dict, i: int, seed: int) -> dict:
+    """One simulated universe: a short conversation between the twins, scored by Claude."""
+    import core
+    return await core.simulate_one(a, b, i, seed)
+
+
+@app.function(image=image, secrets=secrets, timeout=1800)
+@modal.concurrent(max_inputs=20)
+@modal.asgi_app()
+def web():
+    from pathlib import Path
+
+    from server import make_api
+
+    async def fanout(a, b, n, seed):
+        # 1,000 universes in parallel across Modal containers, streamed back as each one finishes.
+        async for r in simulate.starmap.aio(
+            [(a, b, i, seed) for i in range(n)], order_outputs=False, return_exceptions=True
+        ):
+            if isinstance(r, BaseException):
+                continue
+            yield r
+
+    return make_api(fanout, Path("/root/static"))
