@@ -502,6 +502,12 @@
       linear-gradient(to top left, transparent calc(50% - .7px), #B98DA0 50%, transparent calc(50% + .7px)) right top / 50% 62% no-repeat; opacity: 1; }
   .env.sw::after { width: 34%; background: radial-gradient(circle at 35% 35%, #F3E2BF, var(--honey) 60%, #B8975F); }
   #wall.finale .env.sw { opacity: .45; }
+  .chaos { display: none; grid-column: 1 / -1; padding: 20px 26px; background: repeating-linear-gradient(-45deg, var(--ivory) 0 14px, #FBF4EA 14px 28px) !important; border-style: dashed !important; }
+  .chaos.on { display: block; animation: wobble .7s ease-out; }
+  @keyframes wobble { 0% { transform: rotate(-1.5deg) scale(.97); opacity: 0; } 60% { transform: rotate(.6deg); opacity: 1; } 100% { transform: none; } }
+  .chaos .chset { font-family: var(--serif); font-style: italic; font-size: 24px; color: var(--plum); margin: 6px 0 10px; }
+  .chaos .chl { font-family: var(--serif); font-size: 19px; line-height: 1.35; margin: 4px 0; color: var(--ink); }
+  .chaos .chl b { font-weight: 400; font-style: italic; color: var(--plum); }
 </style>
 </head>
 <body>
@@ -608,6 +614,8 @@
           <button class="btn primary" id="bkIcs" disabled>Download calendar invite</button><div class="note" id="bkNote">Nothing is booked until both of you approve.</div></div>
       </div>
     </div>
+    <div class="card chaos" id="chaos"><div class="kicker">And in universe #∞ · not counted, just for fun</div>
+      <div class="chset" id="chSet"></div><div id="chLines"></div></div>
   </section>
   <footer class="muted" style="margin-top:22px;font-family:'JetBrains Mono',monospace;font-size:11.5px">
     Each envelope is one universe: a short conversation between two AI twins, simulated and judged by Claude Haiku 5.5 inside its own Modal container call.
@@ -684,6 +692,7 @@ function resetState(n) {
   $("trace").innerHTML = ""; $("plan").innerHTML = ""; svg.classList.remove("finale"); traceT0 = performance.now();
   $("poolPanel").classList.remove("on"); $("constel").innerHTML = ""; poolRanked = false;
   buildWall(n);
+  $("chaos").classList.remove("on");
   $("hMeta").classList.remove("on"); document.querySelector(".wallcard").classList.add("running");
   openers = null; oStats = []; $("otest").classList.remove("on", "final"); $("orows").innerHTML = ""; $("onote").textContent = "";
 }
@@ -1149,6 +1158,7 @@ function handle(ev, data, animate = true) {
   else if (ev === "pool_rank") renderRank(data);
   else if (ev === "status") setStatus(data.msg, true);
   else if (ev === "openers") setOpeners(data.openers);
+  else if (ev === "chaos") { $("chSet").textContent = "They were " + data.setting + "."; $("chLines").innerHTML = data.lines.map(l => `<div class="chl"><b>${esc(l.speaker)}:</b> ${esc(l.text)}</div>`).join(""); $("chaos").classList.add("on"); }
   else if (ev === "twins") { twins = data; renderTwins(data); }
   else if (ev === "result") addResult(data, animate);
   else if (ev === "report") { report = data; renderReport(data); }

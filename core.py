@@ -459,3 +459,43 @@ async def final_report(a: dict, b: dict, results: list, mock: bool = MOCK) -> di
 
 def sse(event: str, data) -> str:
     return f"event: {event}\ndata: {json.dumps(data)}\n\n"
+
+
+CHAOS_SETTINGS = [
+    "both trapped inside a Christmas cracker, waiting to be pulled",
+    "rival knights at a medieval jousting tournament, mid-joust",
+    "reincarnated as two pigeons fighting over one chip in Trafalgar Square",
+    "two reindeer on Santa's sleigh team, arguing about route optimisation",
+    "the last two biscuits in a tin, about to be eaten",
+    "two NPCs in a video game who just realised they are NPCs",
+]
+CHAOS_SCHEMA = {
+    "type": "object",
+    "properties": {"lines": {"type": "array", "items": {"type": "object", "properties": {
+        "speaker": {"type": "string", "enum": ["A", "B"]}, "text": {"type": "string"}},
+        "required": ["speaker", "text"], "additionalProperties": False}}},
+    "required": ["lines"], "additionalProperties": False,
+}
+
+
+async def chaos_universe(a: dict, b: dict, seed: int, mock: bool = MOCK) -> dict:
+    """One deliberately silly universe, just for fun. Never counted in any stats."""
+    rng = random.Random(seed * 7 + 13)
+    setting = rng.choice(CHAOS_SETTINGS)
+    if mock:
+        setting = CHAOS_SETTINGS[0]
+        lines = [{"speaker": "A", "text": "Before we get pulled: I want it on record that the paper hat is mine."},
+                 {"speaker": "B", "text": "You can have the hat. I'm keeping the terrible joke. It's the only thing in here with structure."},
+                 {"speaker": "A", "text": "Fine. But if the joke is about a snowman, we're no longer friends."}]
+    else:
+        r = await _json_call(
+            SIM_MODEL,
+            "You write very short, genuinely funny comedy scenes. Keep each person's real personality and opinions, "
+            "but play the absurd situation completely straight. Never assume a gender.",
+            f"{_twin_card('A', a)}\n{_twin_card('B', b)}\n\nThey are {setting}. Write their 3 funniest lines "
+            "(A, B, A), each under 25 words, ideally with a callback to one of their real opinions.",
+            CHAOS_SCHEMA, max_tokens=800, effort="low",
+        )
+        lines = r["lines"][:3]
+    return {"setting": setting,
+            "lines": [{"speaker": a["name"] if l["speaker"] == "A" else b["name"], "text": l["text"]} for l in lines]}

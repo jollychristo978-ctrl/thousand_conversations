@@ -188,6 +188,10 @@ def make_api(fanout, static_dir: Path = STATIC, ledger=None) -> FastAPI:
         except Exception as e:
             rep = {"error": str(e)[:300]}
         yield core.sse("report", rep)
+        try:
+            yield core.sse("chaos", await core.chaos_universe(a, b, seed, mock))
+        except Exception:
+            pass
 
     @api.post("/api/run")
     async def run(req: Request):
