@@ -488,6 +488,20 @@
   #bkIcs:disabled { opacity: .45; cursor: not-allowed; }
   .book .note { font-family: var(--mono); font-size: 10.5px; color: var(--ink-soft); margin-top: 8px; }
   .book.ready { box-shadow: 0 0 0 2px var(--honey), 0 10px 30px -18px rgba(35,28,26,.25); }
+  /* declutter: one number, a bold wall */
+  .herometa { visibility: hidden; }
+  .herometa.on { visibility: visible; }
+  .wallcard .charthead .counter, .wallkey { display: none; }
+  .wallcard.running .status { display: none; }
+  .wallcard .charthead { min-height: 30px; }
+  .env.done { background: #F4EEE5; border-color: #D9CDBC; }
+  .env.done::before { opacity: .45; }
+  .env.sw { background: var(--plum); border-color: #5E3245; box-shadow: 0 2px 5px rgba(94,50,69,.35); transform: scale(1.12); z-index: 1; }
+  .env.sw::before { background:
+      linear-gradient(to top right, transparent calc(50% - .7px), #B98DA0 50%, transparent calc(50% + .7px)) left top / 50% 62% no-repeat,
+      linear-gradient(to top left, transparent calc(50% - .7px), #B98DA0 50%, transparent calc(50% + .7px)) right top / 50% 62% no-repeat; opacity: 1; }
+  .env.sw::after { width: 34%; background: radial-gradient(circle at 35% 35%, #F3E2BF, var(--honey) 60%, #B8975F); }
+  #wall.finale .env.sw { opacity: .45; }
 </style>
 </head>
 <body>
@@ -523,7 +537,7 @@
 
   <section id="hero">
     <div class="heroline">In <span class="num" id="hSwap">0</span> of <span id="hRun">0</span> universes, they <em>swapped numbers</em>.</div>
-    <div class="herometa"><span id="hSwapPct">waiting for a run</span><span>·</span><span><b id="hCont">–</b> Modal containers</span></div>
+    <div class="herometa" id="hMeta"><span id="hSwapPct" hidden></span><span>across <b id="hCont">–</b> Modal containers</span></div>
   </section>
 
   <section id="poolPanel" class="card">
@@ -670,6 +684,7 @@ function resetState(n) {
   $("trace").innerHTML = ""; $("plan").innerHTML = ""; svg.classList.remove("finale"); traceT0 = performance.now();
   $("poolPanel").classList.remove("on"); $("constel").innerHTML = ""; poolRanked = false;
   buildWall(n);
+  $("hMeta").classList.remove("on"); document.querySelector(".wallcard").classList.add("running");
   openers = null; oStats = []; $("otest").classList.remove("on", "final"); $("orows").innerHTML = ""; $("onote").textContent = "";
 }
 let openers = null, oStats = [], oPending = false;
@@ -740,8 +755,12 @@ function renderTallies() {
 }
 
 let feedCount = 0;
+let feedSeen = new Set();
 function pushFeed(r) {
   const feed = $("feed");
+  if (!feedCount) feedSeen = new Set();
+  if (feedSeen.has(r.best.text)) return;
+  feedSeen.add(r.best.text);
   if (!feedCount) feed.innerHTML = "";
   feedCount++;
   const d = document.createElement("div"); d.className = "q";
@@ -1047,7 +1066,7 @@ let planSteps = [], traceT0 = 0;
 function renderPlan(steps) { planSteps = steps; $("plan").innerHTML = steps.map(x => `<li>${esc(x)}</li>`).join(""); }
 const STEP_IDX = { twin: 0, modal: 1, judge: 2, report: 3 };
 function addTrace(d) {
-  if (d.containers) $("hCont").textContent = d.containers;
+  if (d.containers) { $("hCont").textContent = d.containers; $("hMeta").classList.toggle("on", d.containers > 1); }
   const t = traceT0 ? ((performance.now() - traceT0) / 1000).toFixed(1) : "0.0";
   const row = document.createElement("div");
   row.innerHTML = `<span class="ts">${t.padStart(5, " ")}s</span><span class="tag ${d.step}">${d.step.toUpperCase()}</span>${esc(d.msg)}${isMock ? ' <span style="color:#f2b84a">(fake data)</span>' : ""}`;
@@ -1133,7 +1152,7 @@ function handle(ev, data, animate = true) {
   else if (ev === "twins") { twins = data; renderTwins(data); }
   else if (ev === "result") addResult(data, animate);
   else if (ev === "report") { report = data; renderReport(data); }
-  else if (ev === "done") stopClock(), setStatus(`Done · ${fmt(results.length)} universes` + (errors ? ` · ${errors} failed` : "") + (data.cost_usd ? ` · $${data.cost_usd.toFixed(2)}` : ""), false);
+  else if (ev === "done") document.querySelector(".wallcard").classList.remove("running"), stopClock(), setStatus(`Done · ${fmt(results.length)} universes` + (errors ? ` · ${errors} failed` : "") + (data.cost_usd ? ` · $${data.cost_usd.toFixed(2)}` : ""), false);
 }
 
 function launchBeams() {
