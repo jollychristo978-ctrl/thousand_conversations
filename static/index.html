@@ -139,7 +139,7 @@
 <div class="wrap">
   <header>
     <h1><span class="k" id="brandN">1,000</span> Conversations</h1>
-    <p>Two people. Their AI twins meet in a thousand parallel universes. We count how often they click, and how well they argue.</p>
+    <p>Two people. Their AI twins meet in <span id="subN">a thousand</span> parallel universes. We count how often they click, and how well they argue.</p>
     <div class="powered">Modal × Claude</div>
   </header>
 
@@ -177,10 +177,11 @@
     <div class="card chartcard">
       <div class="charthead">
         <div class="counter"><b id="count">0</b> / <span id="total">1,000</span> universes</div>
+        <div class="counter" id="clock" style="font-family:'JetBrains Mono',monospace;font-size:13px"></div>
         <div class="status" id="status"><span class="dot"></span><span id="statusText">Ready</span></div>
       </div>
       <div class="progress"><i id="prog"></i></div>
-      <svg id="chart" viewBox="0 0 900 640" role="img" aria-label="Scatter of simulated conversations: chemistry on x, productive disagreement on y"></svg>
+      <svg id="chart" viewBox="0 0 900 700" role="img" aria-label="Scatter of simulated conversations: chemistry on x, productive disagreement on y"></svg>
       <div class="tip" id="tip"></div>
       <div id="tableview"></div>
     </div>
@@ -209,6 +210,10 @@
       </div>
     </div>
   </section>
+  <footer class="muted" style="margin-top:22px;font-family:'JetBrains Mono',monospace;font-size:11.5px">
+    Each dot is one universe: a short conversation between two AI twins, simulated and judged by Claude Haiku 5.5 inside its own Modal container call.
+    The twins and the matchmaker's verdict come from Claude Opus 5.5. Click any dot to read that universe.
+  </footer>
 </div>
 
 <aside id="drawer"><button class="btn ghost close" id="closeDrawer">Close</button><div id="drawerBody"></div></aside>
@@ -227,7 +232,7 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
 // ---------------- chart geometry
-const W = 900, H = 640, M = { l: 56, r: 18, t: 18, b: 48 };
+const W = 900, H = 700, M = { l: 56, r: 18, t: 18, b: 48 };
 const PW = W - M.l - M.r, PH = H - M.t - M.b;
 const sx = v => M.l + (v / 100) * PW, sy = v => M.t + (1 - v / 100) * PH;
 const svgNS = "http://www.w3.org/2000/svg";
@@ -379,7 +384,7 @@ $("tableBtn").onclick = () => {
 
 // ---------------- controls
 const nInput = $("n");
-const syncN = () => { const v = +nInput.value; $("nval").textContent = fmt(v); $("run").textContent = `Run ${fmt(v)} universes`; $("brandN").textContent = fmt(v); };
+const syncN = () => { const v = +nInput.value; $("nval").textContent = fmt(v); $("run").textContent = `Run ${fmt(v)} universes`; $("brandN").textContent = fmt(v); $("subN").textContent = v === 1000 ? "a thousand" : fmt(v); };
 nInput.oninput = syncN;
 const params = new URLSearchParams(location.search);
 if (params.get("n")) nInput.value = params.get("n");
@@ -396,6 +401,14 @@ document.querySelectorAll(".person input,.person textarea").forEach(i => {
   i.value = localStorage.getItem(key) || ""; i.oninput = () => localStorage.setItem(key, i.value);
 });
 
+let t0 = 0, clockTimer = null;
+function startClock() { t0 = performance.now(); clearInterval(clockTimer); clockTimer = setInterval(tickClock, 100); }
+function stopClock() { clearInterval(clockTimer); tickClock(); }
+function tickClock() {
+  if (!t0) return;
+  const s = (performance.now() - t0) / 1000;
+  $("clock").textContent = `${s.toFixed(1)}s` + (results.length ? ` · ${(results.length / s).toFixed(1)} universes/s` : "");
+}
 function setStatus(t, live) { $("statusText").textContent = t; $("status").classList.toggle("live", !!live); }
 
 function handle(ev, data, animate = true) {
@@ -403,13 +416,13 @@ function handle(ev, data, animate = true) {
   else if (ev === "twins") { twins = data; renderTwins(data); }
   else if (ev === "result") addResult(data, animate);
   else if (ev === "report") { report = data; renderReport(data); }
-  else if (ev === "done") setStatus(`Done · ${fmt(results.length)} universes` + (errors ? ` · ${errors} failed` : ""), false);
+  else if (ev === "done") stopClock(), setStatus(`Done · ${fmt(results.length)} universes` + (errors ? ` · ${errors} failed` : ""), false);
 }
 
 $("run").onclick = async () => {
   if (running) return;
   running = true; $("run").disabled = true; feedCount = 0;
-  const n = +nInput.value; resetState(n); setStatus("Connecting", true);
+  const n = +nInput.value; resetState(n); setStatus("Connecting", true); startClock();
   const log = [];
   try {
     const res = await fetch("/api/run", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ a: person("a"), b: person("b"), n }) });
@@ -426,7 +439,7 @@ $("run").onclick = async () => {
       }
     }
     lastRun = { n, log }; try { localStorage.setItem("tc:lastRun", JSON.stringify(lastRun)); } catch (e) {}
-  } catch (e) { setStatus("Error: " + e.message, false); }
+  } catch (e) { setStatus("Error: " + e.message, false); stopClock(); }
   running = false; $("run").disabled = false;
 };
 
@@ -435,7 +448,7 @@ $("replay").onclick = async () => {
   if (running) return;
   const saved = lastRun || JSON.parse(localStorage.getItem("tc:lastRun") || "null") || await fetch("/static/sample.json").then(r => r.ok ? r.json() : null).catch(() => null);
   if (!saved) { setStatus("No finished run to replay yet", false); return; }
-  running = true; feedCount = 0; resetState(saved.n); nInput.value = saved.n; syncN();
+  running = true; feedCount = 0; resetState(saved.n); nInput.value = saved.n; syncN(); startClock();
   const results_ = saved.log.filter(([e]) => e === "result");
   const pre = saved.log.filter(([e]) => e === "twins"), post = saved.log.filter(([e]) => e === "report");
   setStatus("Building AI twins", true); await sleep(700);
