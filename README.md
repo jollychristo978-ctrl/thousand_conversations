@@ -36,7 +36,7 @@ Built solo at the AI Agents Lab Pre-Christmas Hack at Imperial (Track 01: Modal,
 5. **Matchmaker.** Claude Sonnet 5.5 reads the quadrant split, the topics that produced the best sparring and the top
    moments, and writes the reason to meet plus the opener.
 
-Cost: a 1,000-universe run is roughly 1,000 short Haiku calls (about $0.50 at list prices) plus 3 Sonnet calls.
+Cost: a 1,000-universe run is 1,000 short Haiku calls plus 3 Sonnet calls, about $0.90 measured.
 
 ## Run it
 
