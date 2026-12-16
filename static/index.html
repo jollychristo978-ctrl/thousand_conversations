@@ -5,24 +5,27 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>1,000 Conversations</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@300;400;500;800&display=swap" rel="stylesheet">
 <style>
   :root {
     color-scheme: dark;
-    --bg: #0e0e10;
-    --surface-1: #17171a;
-    --surface-2: #1f1f23;
-    --line: #2a2a2f;
-    --grid: #26262b;
-    --text-primary: #efefef;
-    --text-secondary: #9c9c9c;
-    --text-dim: #6e6e74;
+    --ink: #0A0C0F; --ink-2: #12161B; --rule: #232A33; --paper: #ECE6D8; --dim: #7C8591; --amber: #FFB23F;
+    --bg: var(--ink);
+    --surface-1: var(--ink-2);
+    --surface-2: #1A1F26;
+    --line: var(--rule);
+    --grid: #1E242C;
+    --text-primary: var(--paper);
+    --text-secondary: #A9A397;
+    --text-dim: var(--dim);
+    --serif: 'Instrument Serif', Georgia, serif;
+    --mono: 'JetBrains Mono', ui-monospace, monospace;
     /* quadrant identity: dataviz dark steps, 3 hues + neutral */
-    --q-click: #e76624;   /* click & spar  (orange) */
-    --q-easy:  #338ced;   /* easy friends  (blue)   */
-    --q-clash: #00a888;   /* just clash    (aqua)   */
-    --q-boring:#5c5c63;   /* polite & boring (neutral) */
-    --radius: 14px;
+    --q-click: #FFB23F;   /* click & spar: the only loud colour */
+    --q-easy:  #5FC9BEb3; /* easy friends (muted teal) */
+    --q-clash: #F2645Ab3; /* just clash (muted red) */
+    --q-boring:#4A515C;   /* polite & boring */
+    --radius: 2px;
   }
   * { box-sizing: border-box; }
   html, body { margin: 0; background: var(--bg); color: var(--text-primary);
@@ -233,6 +236,87 @@
   .muted { color: var(--text-dim); font-size: 12px; }
   .err { color: #eb6263; font-size: 13px; }
   @media (max-width: 1100px) { #hero, .grid3 { grid-template-columns: 1fr; } #setup, #stage, #report.on, #people, #people.pool { grid-template-columns: 1fr; } }
+
+  /* ===== collision chamber ===== */
+  html, body { font-family: var(--mono); font-weight: 400; }
+  body { background:
+      radial-gradient(900px 600px at 40% 55%, #FFB23F0F, transparent 70%),
+      repeating-linear-gradient(0deg, #232A3359 0 1px, transparent 1px 40px),
+      repeating-linear-gradient(90deg, #232A3359 0 1px, transparent 1px 40px),
+      var(--ink); background-attachment: fixed; }
+  .card, .stat, .tabs, .tabs button, .btn, .person input, .person textarea, .badge, .twin, .matrix .c, .rank li.row, .chip, #passcode { border-radius: 2px !important; }
+  .card, .stat { box-shadow: none; }
+  h1 { font-family: var(--serif); font-weight: 400; font-size: 56px; letter-spacing: -0.01em; }
+  h1 .k { font-family: var(--mono); font-weight: 800; font-size: 40px; color: var(--amber); text-shadow: 0 0 18px #FFB23F66; }
+  header { align-items: center; }
+  header p { font-family: var(--serif); font-style: italic; font-size: 20px; color: var(--text-secondary); }
+  h4, .lbl, .person label, .kicker, .stat .l, .tallies .nm small, .person h3, .axis-label, .tick { font-family: var(--mono); }
+  h4, .lbl, .person label, .kicker { font-size: 11px !important; font-weight: 300; letter-spacing: .12em; text-transform: uppercase; }
+  .person h3, #summary .who, .twin b, .rank .pill, .tallies .nm { font-family: var(--serif); font-weight: 400; font-size: 19px; }
+  .rank .pill { font-size: 17px; background: none; padding: 0; }
+  .stat .v, .counter b, .tallies .v, .qpct, .bigline .num, .rank .pv { font-family: var(--mono); font-weight: 800; }
+  .stat .l { font-size: 12px; letter-spacing: .04em; }
+  .stat.big { background: linear-gradient(135deg, #FFB23F14, var(--ink-2) 65%); border-color: #FFB23F55; }
+  .stat.big .v { color: var(--amber); text-shadow: 0 0 22px #FFB23F55; }
+  .stat.big .l { font-family: var(--serif); font-size: 21px; font-style: italic; letter-spacing: 0; }
+  .stat.big .l b { font-style: normal; }
+  .counter b { font-size: 56px; letter-spacing: -0.03em; text-shadow: 0 0 16px #ECE6D833; }
+  .counter { font-size: 13px; text-transform: uppercase; letter-spacing: .08em; }
+  .qlabel { font-family: var(--mono); font-size: 13px; font-weight: 500; letter-spacing: .12em; text-transform: uppercase; fill: var(--text-secondary); }
+  .qpct { font-size: 36px; }
+  .btn.primary { background: var(--amber); color: #1a1200; font-family: var(--mono); font-weight: 800; letter-spacing: .08em; text-transform: uppercase; font-size: 14px; }
+  .btn.ghost { font-family: var(--mono); font-size: 12px; letter-spacing: .04em; border: 1px solid var(--rule); background: transparent; }
+  .badge.live { background: #FFB23F22; color: var(--amber); border: 1px solid #FFB23F66; text-shadow: 0 0 8px #FFB23F88; }
+  .badge.mock { background: transparent; color: var(--dim); border: 1px dashed var(--dim); }
+  .feed .q { font-family: var(--serif); font-size: 18px; line-height: 1.3; border-left-color: var(--amber); }
+  .feed .q .m { font-family: var(--mono); }
+  .feed .q .who { font-style: italic; }
+  .twin { font-size: 12px; }
+  #report p, .bigline, #report .headline { font-family: var(--serif); }
+  #report p { font-size: 19px !important; line-height: 1.4; color: var(--paper); }
+  .bigline { font-weight: 400; font-size: 46px; letter-spacing: -0.01em; }
+  .bigline .num { color: var(--amber); font-size: 44px; text-shadow: 0 0 18px #FFB23F55; }
+  #report .headline { font-style: italic; font-size: 20px; }
+  q.item { color: var(--amber); background: none; padding: 0; }
+  .avoid .lbl { color: var(--q-clash) !important; }
+  #trace .tag { border: 1px solid currentColor; padding: 0 5px; min-width: 0; font-size: 10px; letter-spacing: .08em; }
+  #trace .ts { color: var(--dim); }
+  #trace div:last-child { animation: newline 1.2s ease-out; }
+  @keyframes newline { 0% { color: var(--amber); text-shadow: 0 0 10px #FFB23F; } }
+  .matrix .c { font-family: var(--mono); }
+  .rank li.row { background: var(--ink-2); border-left: 3px solid transparent; }
+  .rank li.row.first { background: #FFB23F10; outline: none; border-left-color: var(--amber); }
+  .rank .rb i { background: var(--amber); }
+  .tallies .nm { font-size: 17px; }
+  .progress i { background: var(--amber); box-shadow: 0 0 10px var(--amber); }
+  circle.d { stroke: none; }
+  circle.d.new { animation: hit .6s ease-out; }
+  @keyframes hit { 0% { r: 7; filter: brightness(1.8); } 100% { } }
+  circle.ring { stroke-width: 1.5; animation: ring .6s ease-out forwards; }
+  @keyframes ring { from { r: 0; opacity: .8; } to { r: 14; opacity: 0; } }
+  svg.finale circle.d { opacity: .22; transition: opacity .8s; }
+  svg.finale circle.d.hl { opacity: 1; animation: pulse2 1.4s ease-in-out infinite; }
+  @keyframes pulse2 { 50% { r: 13; } }
+
+  /* postmarked opener (letter) */
+  .letter { position: relative; padding: 30px 30px 22px; background: var(--ink-2); border: 1px solid var(--rule); }
+  .letter .to { font-family: var(--mono); font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: var(--dim); font-weight: 300; }
+  .letter .to b { font-family: var(--serif); text-transform: none; letter-spacing: 0; font-size: 22px; color: var(--paper); font-weight: 400; margin-left: 6px; }
+  .letter .to, .letter .quote { padding-right: 130px; }
+  .letter .quote { font-family: var(--serif); font-style: italic; font-size: 30px; line-height: 1.25; color: var(--paper); margin: 18px 0 14px; min-height: 3.8em; }
+  .letter .quote .caret { display: inline-block; width: 2px; height: 1em; background: var(--amber); vertical-align: -0.12em; animation: blink 1s steps(1) infinite; }
+  @keyframes blink { 50% { opacity: 0; } }
+  .letter .sig { font-family: var(--serif); font-size: 20px; color: var(--text-secondary); }
+  .postmark { position: absolute; top: 16px; right: 18px; width: 118px; height: 118px; border: 2px solid #FFB23F99; border-radius: 50% !important;
+    display: grid; place-items: center; text-align: center; transform: rotate(-8deg); color: #FFB23Fcc; font-family: var(--mono);
+    font-size: 9.5px; letter-spacing: .1em; text-transform: uppercase; line-height: 1.35; padding: 14px; }
+  .postmark::before { content: ""; position: absolute; inset: 5px; border: 1px dashed #FFB23F66; border-radius: 50%; }
+  .postmark b { display: block; font-size: 16px; font-weight: 800; letter-spacing: .02em; }
+  .letter .acts { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 18px; align-items: center; }
+  .btn.send { background: var(--amber); color: #1a1200; font-family: var(--mono); font-weight: 800; letter-spacing: .1em; text-transform: uppercase; font-size: 13px; text-decoration: none; padding: 12px 16px; }
+  .letter .note { width: 100%; color: var(--dim); font-size: 11.5px; margin-top: 6px; }
+  #report { grid-template-columns: minmax(0, 1.25fr) minmax(420px, 1fr); }
+  @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
 </style>
 </head>
 <body>
@@ -312,17 +396,16 @@
         <div class="avoid"><div class="lbl">Don't open with</div><p id="rAvoid"></p></div>
       </div>
     </div>
-    <div class="card wa-card">
-      <div class="wa-head"><div class="av" id="waAv">G</div><div><b id="waTo">Grace</b><small>tap here for contact info</small></div></div>
-      <div class="wa-body">
-        <div class="wa-ctx"><span id="rFrom"></span></div>
-        <div class="wa-bubble"><span id="rOpener"></span><span class="wa-meta"><span id="waTime"></span> ✓✓</span></div>
-      </div>
-      <div class="wa-foot">
-        <a class="btn wa" id="waBtn" target="_blank" rel="noopener">Send on WhatsApp</a>
-        <button class="btn ghost" id="copyOpener">Copy opener</button>
-        <button class="btn ghost" id="openQuoted">Read the quoted universe</button>
-        <div class="note">Opens WhatsApp with the opener ready to send. 1soul takes it from there.</div>
+    <div class="letter" id="letter">
+      <div class="postmark" id="postmark"><div><b id="pmNum">#0</b><span id="pmSet"></span></div></div>
+      <div class="to">To<b id="waTo"></b></div>
+      <div class="quote"><span id="rOpener"></span><span class="caret"></span></div>
+      <div class="sig">— <span id="rFromName"></span></div>
+      <div class="acts">
+        <a class="btn send" id="waBtn" target="_blank" rel="noopener">Send the opener →</a>
+        <button class="btn ghost" id="copyOpener">Copy</button>
+        <button class="btn ghost" id="openQuoted">Read universe</button>
+        <div class="note" id="rFrom">Opens WhatsApp with the opener ready to send. 1soul takes it from there.</div>
       </div>
     </div>
   </section>
@@ -396,7 +479,7 @@ function resetState(n) {
   $("tableview").innerHTML = "";
   ["hSwap", "hRun"].forEach(id => $(id).textContent = "0"); $("hCS").textContent = "–"; $("hCont").textContent = "–";
   $("hSwapPct").textContent = "waiting for results";
-  $("trace").innerHTML = ""; $("plan").innerHTML = ""; traceT0 = performance.now();
+  $("trace").innerHTML = ""; $("plan").innerHTML = ""; svg.classList.remove("finale"); traceT0 = performance.now();
   $("poolPanel").classList.remove("on"); $("matrix").innerHTML = ""; poolRanked = false;
 }
 
@@ -449,6 +532,13 @@ function renderTwins(t) {
   $("twins").innerHTML = card(t.a) + card(t.b);
 }
 
+let typeTimer = null;
+function typeOut(el, text) {
+  clearInterval(typeTimer); el.textContent = "";
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) { el.textContent = text; return; }
+  let k = 0;
+  setTimeout(() => { typeTimer = setInterval(() => { el.textContent = text.slice(0, ++k); if (k >= text.length) clearInterval(typeTimer); }, 18); }, 900);
+}
 function markItems(text) {
   return esc(text).replace(/(?:&quot;|“|")([^"“”]{2,80}?)(?:&quot;|”|")/g, '<q class="item">$1</q>');
 }
@@ -460,15 +550,17 @@ function renderReport(rep) {
   $("rWhy").innerHTML = markItems(rep.reason_to_meet);
   $("rArgue").innerHTML = markItems(rep.what_theyll_argue_about);
   $("rAvoid").innerHTML = markItems(rep.what_not_to_talk_about || "");
-  $("rOpener").textContent = rep.opener;
   $("waBtn").href = "https://wa.me/?text=" + encodeURIComponent(rep.opener);
   const to = twins ? (rep.opener_from === twins.a.name ? twins.b.name : twins.a.name) : "";
-  $("waTo").textContent = to; $("waAv").textContent = (to || "?")[0].toUpperCase();
-  $("waTime").textContent = new Date().toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
-  $("rFrom").textContent = `${rep.opener_from} · quoting universe #${(rep.quoted_universe ?? 0) + 1}`;
+  $("waTo").textContent = to; $("rFromName").textContent = rep.opener_from;
+  const q = results.find(r => r.i === rep.quoted_universe);
+  $("pmNum").textContent = "#" + fmt((rep.quoted_universe ?? 0) + 1);
+  $("pmSet").textContent = q ? q.setting.replace(/^(both |sat |seated |on the |in the |at |stuck )/, m => m === "stuck " ? "stuck " : "").split(" ").slice(0, 4).join(" ") : "";
   $("report").classList.add("on");
   const idx = results.findIndex(r => r.i === rep.quoted_universe);
+  svg.classList.add("finale");
   if (idx >= 0) { const c = dotsG.querySelector(`[data-i="${idx}"]`); if (c) { c.classList.add("hl"); c.setAttribute("r", 9); dotsG.appendChild(c); } }
+  typeOut($("rOpener"), rep.opener);
   setTimeout(() => $("report").scrollIntoView({ behavior: "smooth", block: "start" }), 300);
 }
 
@@ -712,7 +804,7 @@ $("replay").onclick = async () => {
 };
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
-$("copyOpener").onclick = () => { navigator.clipboard.writeText($("rOpener").textContent); $("copyOpener").textContent = "Copied"; setTimeout(() => $("copyOpener").textContent = "Copy opener", 1200); };
+$("copyOpener").onclick = () => { navigator.clipboard.writeText(report?.opener || $("rOpener").textContent); $("copyOpener").textContent = "Copied"; setTimeout(() => $("copyOpener").textContent = "Copy", 1200); };
 $("openQuoted").onclick = () => { const r = results.find(r => r.i === report?.quoted_universe); r && openUniverse(r); };
 
 $("passcode").value = localStorage.getItem("tc:passcode") || "";
