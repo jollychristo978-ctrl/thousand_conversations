@@ -9,8 +9,8 @@ Two people. Their AI twins meet in **1,000 parallel universes** at once on Modal
 | **low chemistry** | Polite & boring | Just clash |
 
 At the end, Claude reads the best moments and writes **the reason you two should meet** and **an opener that quotes
-the best sparring moment** from one of the universes, so it could only be sent to that person. One tap sends it on
-**WhatsApp**, where 1soul picks up the introduction.
+the best sparring moment** from one of the universes, so it could only be sent to that person. One tap opens it in
+**WhatsApp**, ready to send.
 
 **Who should meet?** Pool mode takes 3 to 6 people, screens every pair cheaply (10 universes each, all in parallel on
 Modal), ranks the pairs and sends the most promising one to the full 1,000-universe run.

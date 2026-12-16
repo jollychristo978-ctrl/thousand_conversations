@@ -23,10 +23,13 @@ best kind of pair: people who argue and enjoy it." Point at the agent trace: "He
 reporting back: containers, universes, seconds." Hover a dot, click it to show a transcript.
 
 **1:20-1:45 · The match**
-Read the headline percentage and the reason to meet. "And the opener quotes their best moment of disagreement from one
-specific universe, so it could only ever be sent to this one person." Click **Send on WhatsApp**: "...and it hands off
-to 1soul on WhatsApp."
+Read the swapped-numbers line and the reason to meet (it quotes what each person shared). "And the opener quotes their
+best moment of disagreement from one specific universe, so it could only ever be sent to this one person." Click
+**SEND THE OPENER**: "...and it opens WhatsApp, ready to send."
+
+If asked why a mismatched pair can score higher: it rewards good arguments, not similarity. The percentages are a
+playful comparison between pairs, not a prediction.
 
 **1:45-2:00 · Close**
-"A thousand conversations for about fifty cents, in under a minute on Modal. Track 1 for the fan-out, Track 3 because
+"A thousand conversations for about a dollar, in under a minute on Modal. Track 1 for the fan-out, Track 3 because
 it finds the reason two people should meet and writes the first message only they'd get."

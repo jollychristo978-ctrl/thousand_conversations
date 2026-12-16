@@ -295,7 +295,7 @@ async def simulate_one(a: dict, b: dict, i: int, seed: int, mock: bool = MOCK) -
                 f"{_twin_card('A', a)}\n{_twin_card('B', b)}\n\nUniverse #{i + 1}. Setting: they are {setting}. "
                 f"{a['name']} is {mood_a}; {b['name']} is {mood_b}. {pressure} {opener} "
                 f"A possible spark: \"{spark}\".",
-                SIM_SCHEMA, max_tokens=1500, effort="low",
+                SIM_SCHEMA, max_tokens=3000, effort="low",
             )
         except Exception as e:  # keep the run going; report the failure
             return {"i": i, "error": str(e)[:200], "cost": meter["usd"]}
