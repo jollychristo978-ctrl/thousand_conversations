@@ -1196,7 +1196,7 @@ $("run").onclick = async () => {
       }
     }
     lastRun = { n, log }; try { localStorage.setItem("tc:lastRun", JSON.stringify(lastRun)); } catch (e) {}
-  } catch (e) { setStatus("Error: " + e.message, false); stopClock(); }
+  } catch (e) { document.querySelector(".wallcard").classList.remove("running"); setStatus("Error: " + e.message, false); stopClock(); }
   running = false; $("run").disabled = false;
 };
 
