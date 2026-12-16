@@ -98,7 +98,7 @@ def make_api(fanout, static_dir: Path = STATIC, ledger=None) -> FastAPI:
 
         async def stream():
             meter = core.cost_meter()  # twins + report spend in this task
-            sim_cost = 0.0
+            sim_cost, finished = 0.0, False
             yield core.sse("mode", {"live": not mock, "reason": reason, "n": n})
             yield core.sse("status", {"msg": "Building AI twins", "n": n})
             try:
@@ -115,13 +115,18 @@ def make_api(fanout, static_dir: Path = STATIC, ledger=None) -> FastAPI:
                     rep = await core.final_report(a, b, results, mock)
                 except Exception as e:
                     rep = {"error": str(e)[:300]}
+                finished = True
                 yield core.sse("report", rep)
             except Exception as e:
                 yield core.sse("status", {"msg": f"Error: {str(e)[:200]}"})
             finally:
                 if not mock:
                     actual = meter["usd"] + sim_cost
-                    await ledger.add(today(), actual - est)  # swap reservation for actual spend
+                    # Swap the reservation for actual spend. If the visitor left mid-run, universes still in
+                    # flight aren't counted yet, so keep at least the full reservation.
+                    if not finished:
+                        actual = max(actual, est)
+                    await ledger.add(today(), actual - est)
             yield core.sse("done", {"cost_usd": round(meter["usd"] + sim_cost, 4) if not mock else 0})
 
         return StreamingResponse(stream(), media_type="text/event-stream",
