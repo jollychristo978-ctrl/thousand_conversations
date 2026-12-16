@@ -235,8 +235,9 @@ SIM_SCHEMA = {
 
 SIM_SYSTEM = (
     "You simulate a short, realistic first conversation between two people's AI twins, then judge it as a strict, "
-    "sceptical observer. Write 6-8 short lines (max ~25 words each), alternating speakers A and B, in each twin's "
-    "voice, honouring their mood and the time pressure. Let it go wherever it naturally goes: real first "
+    "sceptical observer. Write 8-10 short lines (max ~25 words each), alternating speakers A and B, in each twin's "
+    "voice, honouring their mood and the time pressure. The last 1-2 lines are their goodbye: given how it went "
+    "and the time pressure, they either explicitly swap numbers / make a concrete plan, or they simply part ways. Let it go wherever it naturally goes: real first "
     "conversations often fizzle, stay polite, misfire or get prickly. Do not force a happy ending. Refer to people "
     "by name or 'they'; never assume a gender.\n\n"
     "Then rate each 0-10 (integers; use the whole scale; 5 is an ordinary chat between strangers):\n"
@@ -273,7 +274,7 @@ def _mock_sim(a, b, i, rng):
         {"speaker": "A", "text": "That is the most London thing anyone has said to me today."},
         {"speaker": "B", "text": "I'll take it. Buy me a coffee and I'll defend it properly."},
     ]
-    return {"lines": lines, "topic": topic, "chemistry": c, "sparring": s, "swapped_numbers": c > 72 and rng.random() < 0.6,
+    return {"lines": lines, "topic": topic, "chemistry": c, "sparring": s, "swapped_numbers": c > 70 and s > 40 and rng.random() < 0.45,
             "best_line_index": 3, "verdict": "Friendly friction over hype vs substance"}
 
 
@@ -300,11 +301,14 @@ async def simulate_one(a: dict, b: dict, i: int, seed: int, mock: bool = MOCK) -
             return {"i": i, "error": str(e)[:200], "cost": meter["usd"]}
     if "riffing" in r:
         c10 = lambda k: max(0, min(10, int(r[k])))
-        chem = (c10("riffing") + c10("curiosity") + c10("warmth") + c10("momentum")) / 40
-        quality = (c10("respect") + c10("sharpening")) / 20
-        r["chemistry"] = round(100 * chem)
-        # productive disagreement needs both real disagreement and good faith
-        r["sparring"] = round(100 * (c10("disagreement") / 10) ** 0.8 * quality ** 0.7)
+        clamp = lambda x: max(0, min(100, round(x)))
+        # One fixed scale for every pair. Raters cluster around 4-6, so stretch that band:
+        # an average sub-score of 2 maps to 0, 5 to 50, 8 to 100.
+        chem_avg = (c10("riffing") + c10("curiosity") + c10("warmth") + c10("momentum")) / 4
+        r["chemistry"] = clamp((chem_avg - 2) / 6 * 100)
+        # Productive disagreement needs real disagreement AND good faith: 5x5 -> 30, 6x6 -> 52, 7x7 -> 78.
+        quality = (c10("respect") + c10("sharpening")) / 2
+        r["sparring"] = clamp((c10("disagreement") * quality / 10 - 1) / 5 * 100)
     lines = r["lines"][:10]
     bi = r["best_line_index"] if 0 <= r["best_line_index"] < len(lines) else 0
     best = lines[bi] if lines else {"speaker": "A", "text": ""}
