@@ -22,11 +22,27 @@ def client():
     global _client
     if _client is None:
         import anthropic
-        _client = anthropic.AsyncAnthropic(max_retries=6)
+        _client = anthropic.AsyncAnthropic(max_retries=2)
     return _client
 
 
-async def _json_call(model, system, user, schema, max_tokens=2000, effort="low"):
+async def _json_call(model, system, user, schema, max_tokens=2000, effort="low", patience=150):
+    """One structured-output call. Backs off on rate limits / overload for up to `patience` seconds,
+    because 1,000 parallel universes will hit the account's rate limit on lower usage tiers."""
+    import anthropic
+    loop = asyncio.get_running_loop()
+    start, delay = loop.time(), 2.0
+    while True:
+        try:
+            return await _json_call_once(model, system, user, schema, max_tokens, effort)
+        except (anthropic.RateLimitError, anthropic.InternalServerError, anthropic.APIConnectionError):
+            if loop.time() - start > patience:
+                raise
+            await asyncio.sleep(delay * random.uniform(0.5, 1.5))
+            delay = min(delay * 1.7, 20)
+
+
+async def _json_call_once(model, system, user, schema, max_tokens, effort):
     resp = await client().messages.create(
         model=model,
         max_tokens=max_tokens,

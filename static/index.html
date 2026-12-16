@@ -269,14 +269,15 @@ let results = [], counts = {}, N = 1000, twins = null, report = null, running = 
 const jit = i => (((i * 9301 + 49297) % 233280) / 233280 - 0.5) * 1.8;
 
 function resetState(n) {
-  results = []; counts = { click_spar: 0, easy: 0, clash: 0, boring: 0 }; N = n; report = null;
+  results = []; errors = 0; counts = { click_spar: 0, easy: 0, clash: 0, boring: 0 }; N = n; report = null;
   drawFrame(); renderTallies(); $("count").textContent = "0"; $("total").textContent = fmt(n);
   $("prog").style.width = "0"; $("feed").innerHTML = ""; $("report").classList.remove("on");
   $("tableview").innerHTML = "";
 }
 
+let errors = 0;
 function addResult(r, animate = true) {
-  if (r.error) return;
+  if (r.error) { errors++; console.warn("universe failed", r.error); return; }
   results.push(r);
   const k = quad(r); counts[k]++;
   const x = sx(Math.max(0.5, Math.min(99.5, r.chemistry + jit(r.i)))), y = sy(Math.max(0.5, Math.min(99.5, r.sparring + jit(r.i + 7))));
@@ -402,7 +403,7 @@ function handle(ev, data, animate = true) {
   else if (ev === "twins") { twins = data; renderTwins(data); }
   else if (ev === "result") addResult(data, animate);
   else if (ev === "report") { report = data; renderReport(data); }
-  else if (ev === "done") setStatus(`Done · ${fmt(results.length)} universes`, false);
+  else if (ev === "done") setStatus(`Done · ${fmt(results.length)} universes` + (errors ? ` · ${errors} failed` : ""), false);
 }
 
 $("run").onclick = async () => {
