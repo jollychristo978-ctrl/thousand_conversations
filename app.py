@@ -14,7 +14,8 @@ image = (
           "SMART_MODEL": os.environ.get("SMART_MODEL", "claude-opus-5-5"),
           "DAILY_BUDGET_USD": os.environ.get("DAILY_BUDGET_USD", "5"),
           "MAX_N": os.environ.get("MAX_N", "1000"),
-          "PER_IP_RUNS_HOUR": os.environ.get("PER_IP_RUNS_HOUR", "6")})
+          "PER_IP_RUNS_HOUR": os.environ.get("PER_IP_RUNS_HOUR", "6"),
+          "FAN_DESC": "Modal function `simulate` (up to 50 containers × 20 concurrent each)"})
     .add_local_python_source("core", "server")
     .add_local_dir("static", "/root/static")
 )
@@ -28,7 +29,9 @@ secrets = [] if os.environ.get("MOCK") == "1" else [modal.Secret.from_name("anth
 async def simulate(a: dict, b: dict, i: int, seed: int, mock: bool) -> dict:
     """One simulated universe: a short conversation between the twins, scored by Claude."""
     import core
-    return await core.simulate_one(a, b, i, seed, mock)
+    r = await core.simulate_one(a, b, i, seed, mock)
+    r["container"] = os.environ.get("MODAL_TASK_ID", "?")  # which Modal container ran this universe
+    return r
 
 
 @app.function(image=image, secrets=secrets, timeout=1800, max_containers=1)
@@ -48,10 +51,10 @@ def web():
         async def add(self, day, usd):
             await budget.put.aio(day, float(await budget.get.aio(day, 0.0)) + usd)
 
-    async def fanout(a, b, n, seed, mock):
+    async def fanout(jobs, mock):
         # 1,000 universes in parallel across Modal containers, streamed back as each one finishes.
         async for r in simulate.starmap.aio(
-            [(a, b, i, seed, mock) for i in range(n)], order_outputs=False, return_exceptions=True
+            [(*j, mock) for j in jobs], order_outputs=False, return_exceptions=True
         ):
             if isinstance(r, BaseException):
                 continue

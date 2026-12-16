@@ -117,34 +117,57 @@ TWIN_SCHEMA = {
 }
 
 
+MOCK_INTERESTS = ["agents", "climbing", "espresso", "open source", "Rust", "jazz", "running", "film photography",
+                  "chess", "sourdough", "F1", "sci-fi", "urbanism", "poker", "synths", "cycling"]
+MOCK_OPINIONS = ["tabs are fine actually", "most AI demos are vapourware", "London has the best hackathons",
+                 "remote work is overrated", "Python is too slow for anything serious", "TDD is a cult",
+                 "Oxford commas are mandatory", "crypto was a net good", "pineapple belongs on pizza",
+                 "the best code is deleted code", "startups should never raise", "vinyl sounds better"]
+
+
+def _clip(text, n=2500):
+    text = (text or "").strip()
+    return text[:n] + ("..." if len(text) > n else "")
+
+
 async def build_twin(person: dict, mock: bool = MOCK) -> dict:
+    """Build an AI twin only from what the person chose to share."""
     name = (person.get("name") or "Someone").strip()
-    about = (person.get("about") or "").strip()
+    about = _clip(person.get("about"), 1500)
+    spotify = _clip(person.get("spotify"), 1200)
+    kindle = _clip(person.get("kindle"), 2500)
     gh = await fetch_github(person.get("github") or "")
+    sources = [s for s, v in [("about", about), ("GitHub", gh), ("Spotify", spotify), ("Kindle", kindle)] if v]
     if mock:
         await asyncio.sleep(0.6)
+        h = random.Random(name)
         return {
             "name": name,
             "one_liner": about[:90] or f"{name}, builder of slightly-too-ambitious side projects",
-            "voice": "quick, dry, asks follow-up questions",
-            "interests": ["agents", "climbing", "espresso", "open source"],
-            "strong_opinions": ["tabs are fine actually", "most AI demos are vapourware",
-                                "London has the best hackathons"],
+            "voice": h.choice(["quick, dry, asks follow-up questions", "warm, rambling, loves a tangent",
+                               "precise, sceptical, cites sources"]),
+            "interests": h.sample(MOCK_INTERESTS, 4),
+            "strong_opinions": h.sample(MOCK_OPINIONS, 3),
             "quirks": ["answers questions with questions"],
-            "github": bool(gh),
+            "sources": sources,
         }
+    shared = [f"What they wrote about themselves:\n{about}" if about else "",
+              gh,
+              f"Their Spotify top artists/tracks (pasted by them):\n{spotify}" if spotify else "",
+              f"Their Kindle highlights (pasted by them):\n{kindle}" if kindle else ""]
     twin = await _json_call(
         SMART_MODEL,
-        "You build faithful, specific 'AI twins' of real people from what they chose to share. "
-        "Stay grounded in the evidence; infer plausible opinions from their work, but keep them "
-        "specific (name tools, places, ideas). Opinions should be ones a person might actually argue about.",
-        f"Name: {name}\nWhat they shared about themselves:\n{about or '(nothing)'}\n\n{gh}\n\n"
+        "You build faithful, specific 'AI twins' of real people from only what they chose to share. "
+        "Stay grounded in the evidence; infer plausible opinions from their work, music and reading, but keep "
+        "them specific (name tools, artists, books, places, ideas). Opinions should be ones a person might "
+        "actually argue about.",
+        f"Name: {name}\n\n" + "\n\n".join(x for x in shared if x) + "\n\n"
         "Return the twin: a one-line summary, how they talk (voice), 4-6 interests, "
         "4-6 strong opinions they'd defend, and 1-3 conversational quirks.",
         TWIN_SCHEMA, max_tokens=4000, effort="low",
     )
     twin["name"] = name
-    twin["github"] = bool(gh)
+    twin["sources"] = sources
     return twin
 
 
@@ -215,7 +238,8 @@ def _twin_card(label, t):
 
 
 def _mock_sim(a, b, i, rng):
-    base_c, base_s = 62, 55
+    pr = random.Random("|".join(sorted([a["name"], b["name"]])))
+    base_c, base_s = pr.randint(35, 75), pr.randint(30, 70)
     c = max(0, min(100, int(rng.gauss(base_c, 18))))
     s = max(0, min(100, int(rng.gauss(base_s, 22))))
     topic = rng.choice(a["interests"] + b["interests"])
