@@ -3,7 +3,7 @@
 Spend guards (all adjustable with env vars):
   MAX_N              most universes per run (default 1000)
   TOTAL_BUDGET_USD   lifetime cap on Claude spend, never resets (default 5)
-  PER_IP_RUNS_HOUR   real runs per visitor IP per hour (default 6)
+  PER_IP_RUNS_HOUR   real runs per visitor IP per hour (default 30; venue Wi-Fi shares one IP)
   DEMO_PASSCODE      if set, only visitors with the passcode get real Claude runs;
                      everyone else gets the fake-data demo (open to everyone when unset)
 """
@@ -25,7 +25,7 @@ STATIC = Path(__file__).parent / "static"
 MAX_N = int(os.environ.get("MAX_N", "1000"))
 MAX_POOL = 6
 TOTAL_BUDGET = float(os.environ.get("TOTAL_BUDGET_USD", "5"))
-PER_IP_RUNS_HOUR = int(os.environ.get("PER_IP_RUNS_HOUR", "6"))
+PER_IP_RUNS_HOUR = int(os.environ.get("PER_IP_RUNS_HOUR", "30"))
 # Conservative pre-run estimates: Haiku per universe, Sonnet per twin, plus the final report.
 EST_PER_UNIVERSE = float(os.environ.get("EST_PER_UNIVERSE_USD", "0.001"))
 EST_PER_TWIN = 0.03

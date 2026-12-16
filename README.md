@@ -74,7 +74,7 @@ Real Claude runs are capped in the app (set the numbers as env vars when you run
 |---|---|---|
 | `MAX_N` | 1000 | Most universes per run |
 | `TOTAL_BUDGET_USD` | 5 | Lifetime cap on Claude spend (never resets), tracked in a shared `modal.Dict`: the estimate is reserved before a run and actual usage recorded after |
-| `PER_IP_RUNS_HOUR` | 6 | Real runs per visitor per hour |
+| `PER_IP_RUNS_HOUR` | 30 | Real runs per visitor per hour |
 | `DEMO_PASSCODE` | unset | Put it in the `anthropic` Modal secret. Only visitors with it get real runs; everyone else gets fake data. Unset means open to everyone |
 
 When a guard trips, the run still happens on fake data and the chart shows a **FAKE DATA** badge instead of
