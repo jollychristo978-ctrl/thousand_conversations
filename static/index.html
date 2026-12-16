@@ -415,23 +415,23 @@
   .wallkey .muted { text-transform: none; letter-spacing: 0; margin-left: auto; }
   .wallkey .env { display: inline-block; width: 16px; vertical-align: -3px; margin-right: 4px; }
   #wall { display: grid; gap: 5px 4px; padding: 4px 2px 8px; }
-  .env { position: relative; aspect-ratio: 16 / 11; background: var(--ivory); border: 1px solid #D3C5B2; border-radius: 2px; cursor: pointer; }
+  .env { position: relative; aspect-ratio: 16 / 11; background: var(--ivory); border: 1px solid #B8A792; border-radius: 2px; cursor: pointer; }
   .env::before { content: ""; position: absolute; inset: 0; background:
-      linear-gradient(to top right, transparent calc(50% - .6px), #CDBFAE 50%, transparent calc(50% + .6px)) left top / 50% 62% no-repeat,
-      linear-gradient(to top left, transparent calc(50% - .6px), #CDBFAE 50%, transparent calc(50% + .6px)) right top / 50% 62% no-repeat; }
+      linear-gradient(to top right, transparent calc(50% - .6px), #A8977F 50%, transparent calc(50% + .6px)) left top / 50% 62% no-repeat,
+      linear-gradient(to top left, transparent calc(50% - .6px), #A8977F 50%, transparent calc(50% + .6px)) right top / 50% 62% no-repeat; }
   .env.slot { background: transparent; border: 1px dashed #E2D7C7; cursor: default; }
   .env.slot::before { display: none; }
-  .env.done { background: #F5EFE6; border-color: #DDD1C0; }
-  .env.done::before { opacity: .55; }
+  .env.done { background: #EFE6D8; border-color: #A8977F; }
+  .env.done::before { opacity: .9; }
   .env.sw { background: var(--ivory); border-color: #C9B7A4; box-shadow: 0 1px 2px rgba(35,28,26,.12); }
-  .env.sw::after { content: ""; position: absolute; left: 50%; top: 60%; width: 42%; aspect-ratio: 1; border-radius: 50%; transform: translate(-50%, -50%);
+  .env.sw::after { content: ""; position: absolute; left: 50%; top: 60%; width: 62%; aspect-ratio: 1; border-radius: 50%; transform: translate(-50%, -50%);
     background: radial-gradient(circle at 35% 35%, #9A5B76, var(--plum) 60%, #5E3245); }
   .env.in { animation: envIn .45s cubic-bezier(.2,.8,.2,1); }
   .env.sw.in::after { animation: seal .5s cubic-bezier(.2,.8,.2,1) .15s backwards; }
   @keyframes envIn { from { transform: translateY(-8px) rotate(-4deg); opacity: 0; } to { transform: none; opacity: 1; } }
   @keyframes seal { from { transform: translate(-50%, -50%) scale(1.8); opacity: 0; } to { transform: translate(-50%, -50%) scale(1); opacity: 1; } }
   .env:not(.slot):hover { outline: 2px solid var(--honey); outline-offset: 1px; z-index: 2; }
-  #wall.finale .env { opacity: .18; transition: opacity .9s; }
+  #wall.finale .env { opacity: .3; transition: opacity .9s; }
   #wall.finale .env.sw { opacity: .4; }
   #wall.finale .env.quoted { opacity: 1; z-index: 3; transform: scale(2.2); outline: 2px solid var(--honey); animation: qpulse 1.1s ease-in-out 3; transition: transform .6s; }
   @keyframes qpulse { 50% { box-shadow: 0 0 0 6px #E0C39266; } }
@@ -640,6 +640,7 @@ function addResult(r, animate = true) {
   }
   const env = wall.children[results.length - 1];
   if (env) { env.className = "env " + (r.swapped ? "sw" : "done") + (animate ? " in" : ""); env.dataset.i = results.length - 1; }
+  if (results.length === 1 && animate && MODE === "pool") $("hero").scrollIntoView({ behavior: "smooth", block: "start" });
   countTo($("count"), results.length);
   $("prog").style.width = (100 * results.length / N) + "%";
   if (animate) scheduleTallies();
@@ -908,7 +909,7 @@ let poolTwins = null, poolPairs = [], poolRanked = false;
 let pairStats = {};
 function renderMatrix(d) {
   poolTwins = d.twins; poolPairs = d.pairs; poolRanked = false; pairStats = {};
-  const N = d.twins.length, cx = 280, cy = 220, R = 140, g = $("constel");
+  const N = d.twins.length, cx = 280, cy = 220, R = 122, g = $("constel");
   const pos = d.twins.map((_, i) => [cx + R * Math.cos(-Math.PI / 2 + 2 * Math.PI * i / N), cy + R * Math.sin(-Math.PI / 2 + 2 * Math.PI * i / N)]);
   let h = d.pairs.map(([x, y], pi) => `<line class="pl" id="pl${pi}" x1="${pos[x][0]}" y1="${pos[x][1]}" x2="${pos[y][0]}" y2="${pos[y][1]}" stroke-width="1" opacity="0.08"/>`).join("");
   h += d.twins.map((t, i) => {
