@@ -2,13 +2,12 @@
 
 Spend guards (all adjustable with env vars):
   MAX_N              most universes per run (default 1000)
-  DAILY_BUDGET_USD   hard daily cap on estimated + actual Claude spend (default 5)
+  TOTAL_BUDGET_USD   lifetime cap on Claude spend, never resets (default 5)
   PER_IP_RUNS_HOUR   real runs per visitor IP per hour (default 6)
   DEMO_PASSCODE      if set, only visitors with the passcode get real Claude runs;
-                     everyone else gets the fake-data demo
+                     everyone else gets the fake-data demo (open to everyone when unset)
 """
 import asyncio
-import datetime as dt
 import itertools
 import os
 import random
@@ -25,7 +24,7 @@ import core
 STATIC = Path(__file__).parent / "static"
 MAX_N = int(os.environ.get("MAX_N", "1000"))
 MAX_POOL = 6
-DAILY_BUDGET = float(os.environ.get("DAILY_BUDGET_USD", "5"))
+TOTAL_BUDGET = float(os.environ.get("TOTAL_BUDGET_USD", "5"))
 PER_IP_RUNS_HOUR = int(os.environ.get("PER_IP_RUNS_HOUR", "6"))
 # Conservative pre-run estimates: Haiku per universe, Opus per twin, plus the final report.
 EST_PER_UNIVERSE = float(os.environ.get("EST_PER_UNIVERSE_USD", "0.001"))
@@ -35,7 +34,7 @@ FAN_DESC = os.environ.get("FAN_DESC", "local asyncio pool")
 
 
 class MemoryLedger:
-    """Daily spend ledger. Modal swaps in a modal.Dict-backed one so all containers share it."""
+    """Total spend ledger. Modal swaps in a modal.Dict-backed one so all containers share it."""
 
     def __init__(self):
         self.d = {}
@@ -66,7 +65,7 @@ def make_api(fanout, static_dir: Path = STATIC, ledger=None) -> FastAPI:
     ip_runs = defaultdict(deque)
 
     def today():
-        return dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%d")
+        return "total"  # one lifetime bucket: the budget never resets
 
     def passcode():
         return os.environ.get("DEMO_PASSCODE", "").strip()
@@ -78,12 +77,12 @@ def make_api(fanout, static_dir: Path = STATIC, ledger=None) -> FastAPI:
     @api.get("/api/config")
     async def config():
         return {
-            "passcode_required": bool(passcode()),
+            "passcode_required": bool(passcode()) and not core.MOCK,
             "mock_only": core.MOCK,
             "max_n": MAX_N,
             "max_pool": MAX_POOL,
-            "daily_budget_usd": DAILY_BUDGET,
-            "spent_today_usd": round(await ledger.get(today()), 4),
+            "total_budget_usd": TOTAL_BUDGET,
+            "spent_usd": round(await ledger.get(today()), 4),
         }
 
     async def guard(req, body, est):
@@ -99,8 +98,8 @@ def make_api(fanout, static_dir: Path = STATIC, ledger=None) -> FastAPI:
         if len(q) >= PER_IP_RUNS_HOUR:
             return True, f"rate limit: {PER_IP_RUNS_HOUR} real runs per hour"
         spent = await ledger.get(today())
-        if spent + est > DAILY_BUDGET:
-            return True, f"this run would pass today's ${DAILY_BUDGET:.2f} budget (${spent:.2f} spent)"
+        if spent + est > TOTAL_BUDGET:
+            return True, f"this run would pass the ${TOTAL_BUDGET:.2f} total budget (${spent:.2f} spent)"
         q.append(now)
         await ledger.add(today(), est)  # reserve; reconciled when the run ends
         return False, ""

@@ -12,7 +12,7 @@ image = (
     .env({"MOCK": os.environ.get("MOCK", "0"),
           "SIM_MODEL": os.environ.get("SIM_MODEL", "claude-haiku-5-5"),
           "SMART_MODEL": os.environ.get("SMART_MODEL", "claude-opus-5-5"),
-          "DAILY_BUDGET_USD": os.environ.get("DAILY_BUDGET_USD", "5"),
+          "TOTAL_BUDGET_USD": os.environ.get("TOTAL_BUDGET_USD", "5"),
           "MAX_N": os.environ.get("MAX_N", "1000"),
           "PER_IP_RUNS_HOUR": os.environ.get("PER_IP_RUNS_HOUR", "6"),
           "FAN_DESC": "Modal function `simulate` (up to 50 containers × 20 concurrent each)"})
@@ -44,7 +44,7 @@ def web():
 
     budget = modal.Dict.from_name("thousand-conversations-budget", create_if_missing=True)
 
-    class DictLedger:  # daily spend shared by every container
+    class DictLedger:  # total spend shared by every container
         async def get(self, day):
             return float(await budget.get.aio(day, 0.0))
 
