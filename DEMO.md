@@ -24,10 +24,15 @@ headline as it counts up. Point at the agent trace: "Here's the agent's plan, an
 universes, seconds." Hover an envelope, click it to show a transcript. Optionally open "How they got on": Claude also
 scores whether they disagree *well*.
 
+Point at the **Opener test** bars on the right: "And it's an experiment, not a score. Claude wrote four different
+first messages, and each one opens a quarter of the universes. Watch them race."
+
 **1:20-1:45 · The match**
 Read the swapped-numbers line and the reason to meet (it quotes what each person shared). "And the opener starts on the exact
 argument they had best, so it could only ever be sent to this one person. Only I see which universe inspired it." Click
-**SEND THE OPENER**: "...and it opens WhatsApp, ready to send."
+**Send the opener**: "...the opener that won the test, and it opens WhatsApp, ready to send." Scroll to **Book it**:
+"Their best universes were at a gig, so it suggests a gig. Both say yes, and you get a calendar invite." (Venues are
+labelled simulated.)
 
 If asked why a mismatched pair can score higher: it rewards good arguments, not similarity. The percentages are a
 playful comparison between pairs, not a prediction.
