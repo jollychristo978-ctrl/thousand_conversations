@@ -470,6 +470,24 @@
   .otest.final .orow:not(.lead) { opacity: .55; }
   .otest.final .orow.lead { background: #79435910; border-radius: 10px; padding: 10px; margin: 0 -10px; }
   .otest.final .orow.lead .oa::after { content: " · winner, sent in the letter"; }
+  .book { grid-column: 1 / -1; padding: 22px 26px; }
+  .bookhead { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }
+  .booktitle { font-family: var(--serif); font-size: 30px; color: var(--ink); margin-top: 4px; }
+  .booktitle em { color: var(--plum); }
+  .simtag { font-family: var(--mono); font-size: 10px; letter-spacing: 1px; text-transform: uppercase; color: var(--ink-soft); border: 1px dashed var(--rule); border-radius: 9999px; padding: 5px 10px; white-space: nowrap; }
+  .bkgrid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 22px; margin-top: 16px; }
+  .venues, .slots, .approve { display: flex; flex-direction: column; gap: 8px; margin: 8px 0 12px; }
+  .vchip, .okbtn { text-align: left; background: var(--parchment); border: 1px solid var(--rule); border-radius: 12px; padding: 10px 14px; cursor: pointer; font-family: var(--sans); color: var(--ink); transition: border-color .2s, background .2s; }
+  .vchip b { display: block; font-family: var(--serif); font-weight: 400; font-size: 18px; }
+  .vchip small { font-family: var(--mono); font-size: 10px; letter-spacing: .5px; color: var(--ink-soft); }
+  .vchip.on { border: 2px solid var(--plum); background: #79435910; padding: 9px 13px; }
+  .okbtn { font-family: var(--serif); font-size: 18px; display: flex; gap: 10px; align-items: center; }
+  .okbtn .tick { width: 22px; height: 22px; border-radius: 50%; border: 1px solid var(--rule); display: grid; place-items: center; font-size: 13px; color: transparent; transition: all .25s; }
+  .okbtn.on .tick { background: var(--plum); border-color: var(--plum); color: var(--ivory); transform: scale(1.1); }
+  .okbtn.on { border-color: var(--plum); }
+  #bkIcs:disabled { opacity: .45; cursor: not-allowed; }
+  .book .note { font-family: var(--mono); font-size: 10.5px; color: var(--ink-soft); margin-top: 8px; }
+  .book.ready { box-shadow: 0 0 0 2px var(--honey), 0 10px 30px -18px rgba(35,28,26,.25); }
 </style>
 </head>
 <body>
@@ -564,6 +582,16 @@
         <button class="btn ghost" id="copyOpener">Copy</button>
         <button class="btn ghost" id="openQuoted">Read universe</button>
         <div class="note" id="rFrom">Inspired by universe <b id="insp">#1</b>, a real simulated conversation. Only you see this. Opens WhatsApp ready to send.</div>
+      </div>
+    </div>
+    <div class="card book" id="book">
+      <div class="bookhead"><div><div class="kicker">Book it · Track 02</div><div class="booktitle" id="bkTitle">Where to meet</div></div>
+        <span class="simtag">Simulated venues · demo only, no real booking</span></div>
+      <div class="bkgrid">
+        <div><div class="lbl">1 · Pick a place</div><div class="venues" id="bkVenues"></div></div>
+        <div><div class="lbl">2 · Pick a time</div><div class="slots" id="bkSlots"></div></div>
+        <div><div class="lbl">3 · Both say yes</div><div class="approve" id="bkApprove"></div>
+          <button class="btn primary" id="bkIcs" disabled>Download calendar invite</button><div class="note" id="bkNote">Nothing is booked until both of you approve.</div></div>
       </div>
     </div>
   </section>
@@ -760,6 +788,7 @@ function renderReport(rep) {
   $("rArgue").innerHTML = markItems(rep.what_theyll_argue_about);
   $("rAvoid").innerHTML = markItems(rep.what_not_to_talk_about || "");
   renderWhere();
+  try { renderBook(rep); } catch (e) { console.warn(e); }
   if (rep.opener_test) { rep.opener_test.forEach(t => oStats[t.k] && (oStats[t.k] = { n: t.n, s: t.swapped })); renderOpeners(rep.opener_winner); }
   $("waBtn").href = "https://wa.me/?text=" + encodeURIComponent(rep.opener);
   const to = twins ? (rep.opener_from === twins.a.name ? twins.b.name : twins.a.name) : "";
@@ -782,6 +811,61 @@ function renderReport(rep) {
   countTo($("rNum"), rep.swapped ?? swappedCount);
   finale(env || dot, rep.opener);
 }
+// ---------------- Book it (Track 02): best setting -> simulated venues -> both approve -> .ics
+const VENUE_KIND = [
+  [/lift|conference|hackathon/, "a quiet café near campus", ["The Copper Kettle", "Ground Floor Coffee", "Quad Café"]],
+  [/coffee/, "a coffee shop", ["The Long Table", "Second Cup Roasters", "Little Bean"]],
+  [/train|flight|bus shelter/, "a walk and a hot drink", ["Kensington Gardens loop", "Canal path walk", "Riverside stroll"]],
+  [/food truck|Christmas market/, "a food market", ["Night Market Stalls", "Winter Market", "Street Food Yard"]],
+  [/wedding/, "dinner for two", ["The Supper Room", "Small Plates Kitchen", "Corner Bistro"]],
+  [/five-a-side|pint/, "a pub", ["The Fox & Anchor", "The Old Bell", "The Crown Taproom"]],
+  [/gig/, "a gig", ["Basement Jazz Night", "Open Mic at The Vault", "Live Room Sessions"]],
+];
+let book = { v: null, t: null, ok: [false, false], names: ["", ""], opener: "" };
+function nextDays() {
+  const out = [], d = new Date(); d.setHours(0, 0, 0, 0);
+  const sat = (6 - d.getDay() + 7) % 7 || 7;
+  const pick = [[1, 8, 30, "Coffee tomorrow morning"], [2, 18, 30, "After work"], [sat, 11, 0, "Weekend, late morning"]];
+  for (const [add, h, m, label] of pick) { const x = new Date(d); x.setDate(d.getDate() + add); x.setHours(h, m); out.push({ when: x, label }); }
+  return out;
+}
+function renderBook(rep) {
+  const by = {};
+  results.forEach(r => { const o = by[r.setting] ||= { n: 0, s: 0 }; o.n++; if (r.swapped) o.s++; });
+  const best = Object.entries(by).filter(([, o]) => o.n >= 3).sort((a, b) => b[1].s / b[1].n - a[1].s / a[1].n)[0];
+  const setting = best ? best[0] : (results[0]?.setting || "coffee");
+  const [, kind, venues] = VENUE_KIND.find(([re]) => re.test(setting)) || VENUE_KIND[1];
+  const names = twins ? [twins.a.name, twins.b.name] : ["You", "Them"];
+  book = { v: null, t: null, ok: [false, false], names, opener: rep.opener || "", kind };
+  $("bkTitle").innerHTML = `Their best universes: ${esc(setting)}. So, <em>${esc(kind)}</em>.`;
+  $("bkVenues").innerHTML = venues.map((v, k) => `<button class="vchip" data-k="${k}"><b>${esc(v)}</b><small>${["8 min walk", "12 min by bus", "15 min walk"][k]} · simulated</small></button>`).join("");
+  const slots = nextDays();
+  $("bkSlots").innerHTML = slots.map((x, k) => `<button class="vchip" data-k="${k}"><b>${x.when.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" })}, ${x.when.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}</b><small>${x.label}</small></button>`).join("");
+  $("bkApprove").innerHTML = names.map((n, k) => `<button class="okbtn" data-k="${k}"><span class="tick">✓</span>${esc(n)} approves</button>`).join("");
+  const sel = (box, key) => box.querySelectorAll(".vchip").forEach(b => b.onclick = () => { book[key] = +b.dataset.k; box.querySelectorAll(".vchip").forEach(x => x.classList.toggle("on", x === b)); book.ok = [false, false]; syncBook(); });
+  sel($("bkVenues"), "v"); sel($("bkSlots"), "t");
+  $("bkApprove").querySelectorAll(".okbtn").forEach(b => b.onclick = () => { if (book.v == null || book.t == null) { $("bkNote").textContent = "Pick a place and a time first."; return; } book.ok[+b.dataset.k] = !book.ok[+b.dataset.k]; syncBook(); });
+  book.venues = venues; book.slots = slots; syncBook();
+}
+function syncBook() {
+  $("bkApprove").querySelectorAll(".okbtn").forEach(b => b.classList.toggle("on", book.ok[+b.dataset.k]));
+  const ready = book.ok[0] && book.ok[1];
+  $("bkIcs").disabled = !ready;
+  $("bkNote").textContent = ready ? `Both said yes: ${book.venues[book.v]}, ${book.slots[book.t].label.toLowerCase()}.` : "Nothing is booked until both of you approve.";
+  $("book").classList.toggle("ready", ready);
+}
+$("bkIcs").onclick = () => {
+  const s0 = book.slots[book.t].when, s1 = new Date(s0.getTime() + 60 * 60 * 1000);
+  const f = d => d.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
+  const escI = t => String(t).replace(/([,;\\])/g, "\\$1").replace(/\n/g, "\\n");
+  const ics = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//1000 Conversations//EN", "BEGIN:VEVENT",
+    `UID:${Date.now()}@thousand-conversations`, `DTSTAMP:${f(new Date())}`, `DTSTART:${f(s0)}`, `DTEND:${f(s1)}`,
+    `SUMMARY:${escI(book.names[0] + " × " + book.names[1] + " · " + book.venues[book.v])}`,
+    `LOCATION:${escI(book.venues[book.v] + " (simulated venue)")}`,
+    `DESCRIPTION:${escI("Opener: " + book.opener + "\nFound by 1,000 Conversations.")}`, "END:VEVENT", "END:VCALENDAR"].join("\r\n");
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([ics], { type: "text/calendar" }));
+  a.download = "first-coffee.ics"; a.click();
+};
 function renderWhere() {
   const by = {};
   results.forEach(r => { const o = by[r.setting] ||= { n: 0, s: 0 }; o.n++; if (r.swapped) o.s++; });

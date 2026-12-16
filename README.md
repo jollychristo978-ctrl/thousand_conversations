@@ -17,6 +17,11 @@ chose to share) and **an opener that starts on the exact argument they sparred b
 me: ..."), so it could only be sent to that person. The receiver never sees universes or AI; only the sender sees
 "inspired by universe #N". One tap opens it in **WhatsApp**, ready to send.
 
+**Opener test.** Before the fan-out, Claude drafts 4 different first messages (shared ground, the argument, a
+question, playful). Each one is line 1 in a quarter of the universes, so the 1,000 runs are an experiment: the
+bars race live and the letter sends the opener that got them swapping numbers most often. The verdict also shows
+which settings worked best ("Where to meet").
+
 **Who should meet?** Pool mode takes 3 to 6 people, screens every pair cheaply (30 universes each, all in parallel on
 Modal), ranks the pairs and sends the most promising one to the full 1,000-universe run.
 
@@ -35,9 +40,30 @@ Built solo at the AI Agents Lab Pre-Christmas Hack at Imperial.
 - **Track 01 · Best agent on Modal.** The agent plans, fans out up to 1,000 Claude calls across up to 100 Modal
   containers (`starmap`, 10 concurrent inputs each), streams each result back, and the trace panel shows what it
   decided, what ran on Modal, how many containers, and what came back.
+- **Track 02 · Book it.** After the verdict, the best-performing setting becomes a kind of place to meet. It
+  shows three venues (clearly labelled simulated, nothing is booked), three times, and both people must approve
+  before a calendar invite (.ics) can be downloaded.
 - **Anthropic.** Claude Sonnet 5.5 builds the twins and writes the verdict; Claude Haiku 5.5 simulates and judges
   every universe with structured outputs.
 
+
+## How it uses Modal
+
+```
+ browser ──POST /api/run──▶  web  (Modal ASGI app, FastAPI, 1 container)
+   ▲                           │ 1. Sonnet builds 2 twins, drafts 4 openers
+   │ server-sent events        │ 2. simulate.starmap.aio(1,000 jobs, order_outputs=False)
+   │ (one per universe,        ▼
+   │  as soon as it lands)   simulate  (Modal function, up to 100 containers × 10 concurrent)
+   │                           │   each call: 1 universe = 1 Haiku call (conversation + scores)
+   └───────────────────────────┘ 3. Sonnet reads the results: verdict, winning opener
+                               budget ledger: modal.Dict (lifetime $ cap shared by every container)
+```
+
+- `web` is a `@modal.asgi_app()` that streams progress back while the fan-out runs.
+- `simulate` is `@modal.concurrent(max_inputs=10)` with `max_containers=100`, so a 1,000-universe run spreads
+  across dozens of containers; each result carries its `MODAL_TASK_ID`, and the trace panel counts distinct containers live.
+- The Anthropic key lives in a Modal Secret; the spend cap lives in a `modal.Dict` so every container sees the same total.
 
 ## How it works
 
