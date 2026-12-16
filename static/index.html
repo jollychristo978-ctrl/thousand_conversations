@@ -445,6 +445,15 @@
   .letter .note { flex-basis: 100%; margin-top: 4px; }
   .tabs .demo { margin-left: 10px; border: 0; }
   #constel { overflow: visible; }
+  .where { margin-top: 22px; padding-top: 16px; border-top: 1px solid var(--rule); }
+  .where .wr { display: grid; grid-template-columns: minmax(0, 1fr) 180px 54px 110px; gap: 14px; align-items: center; margin: 8px 0; }
+  .where .ws { font-family: var(--serif); font-size: 19px; color: var(--ink); }
+  .where .wr.worst .ws { color: var(--ink-soft); font-style: italic; }
+  .where .wb { height: 6px; background: #EFE6D8; border-radius: 9999px; overflow: hidden; }
+  .where .wb i { display: block; height: 100%; background: var(--plum); border-radius: 9999px; }
+  .where .wr.worst .wb i { background: var(--stone); }
+  .where .wp { font-family: var(--serif); font-size: 20px; text-align: right; }
+  .where .wn { font-family: var(--mono); font-size: 10px; letter-spacing: 1px; text-transform: uppercase; color: var(--ink-soft); }
 </style>
 </head>
 <body>
@@ -526,6 +535,7 @@
         <div><div class="lbl">You'll argue about</div><p id="rArgue"></p></div>
         <div class="avoid"><div class="lbl">Don't open with</div><p id="rAvoid"></p></div>
       </div>
+      <div class="where" id="whereBox"><div class="lbl">Where to meet · swap rate by setting</div><div id="rWhere"></div></div>
     </div>
     <div class="letter" id="letter">
       <div class="postmark" id="postmark"><div><b id="pmNum">#0</b><span id="pmSet"></span></div></div>
@@ -707,6 +717,7 @@ function renderReport(rep) {
   $("rWhy").innerHTML = markItems(rep.reason_to_meet);
   $("rArgue").innerHTML = markItems(rep.what_theyll_argue_about);
   $("rAvoid").innerHTML = markItems(rep.what_not_to_talk_about || "");
+  renderWhere();
   $("waBtn").href = "https://wa.me/?text=" + encodeURIComponent(rep.opener);
   const to = twins ? (rep.opener_from === twins.a.name ? twins.b.name : twins.a.name) : "";
   $("waTo").textContent = to; $("rFromName").textContent = rep.opener_from;
@@ -724,6 +735,17 @@ function renderReport(rep) {
   $("insp").textContent = "#" + fmt((rep.quoted_universe ?? 0) + 1);
   countTo($("rNum"), rep.swapped ?? swappedCount);
   finale(env || dot, rep.opener);
+}
+function renderWhere() {
+  const by = {};
+  results.forEach(r => { const o = by[r.setting] ||= { n: 0, s: 0 }; o.n++; if (r.swapped) o.s++; });
+  const min = Math.max(5, Math.floor(results.length / 40));
+  const rows = Object.entries(by).filter(([, o]) => o.n >= min).map(([k, o]) => ({ k, n: o.n, p: Math.round(100 * o.s / o.n) })).sort((a, b) => b.p - a.p);
+  if (rows.length < 2) { $("whereBox").style.display = "none"; return; }
+  $("whereBox").style.display = "";
+  const best = rows.slice(0, 2), worst = rows[rows.length - 1];
+  const row = (r, cls) => `<div class="wr ${cls}"><span class="ws">${esc(r.k)}</span><span class="wb"><i style="width:${r.p}%"></i></span><span class="wp">${r.p}%</span><span class="wn">${r.n} universes</span></div>`;
+  $("rWhere").innerHTML = best.map(r => row(r, "best")).join("") + row(worst, "worst");
 }
 // "The moment it lands": thread from the quoted dot to the letter, letter unfolds, opener writes itself, seal stamps
 function finale(dot, opener) {
